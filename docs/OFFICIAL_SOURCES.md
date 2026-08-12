@@ -22,6 +22,16 @@
 - [LaserScan](https://docs.ros.org/en/kilted/p/sensor_msgs/msg/LaserScan.html)：平面激光扫描标准字段和
   坐标约定。
 
+## 国内构建镜像
+
+- [中科大 Ubuntu Ports 镜像说明](https://mirrors.ustc.edu.cn/help/ubuntu-ports.html)：明确覆盖
+  arm64，并给出 Ubuntu 24.04 DEB822 `ubuntu.sources` 的替换方式。
+- [中科大 ROS 2 镜像说明](https://mirrors.ustc.edu.cn/help/ros2.html)：镜像 ROS 2 Ubuntu 软件源，
+  继续使用 ROS 官方 archive key 验签。
+
+镜像只改变包下载入口，不改变 Ubuntu/ROS 软件包签名信任根。PiOS 宿主使用 Debian 13，不能把
+Ubuntu Noble 源写入宿主；两项镜像替换仅发生在 Kilted Noble 容器镜像构建层中。
+
 ## OpenCV 4.10.0 / AprilTag
 
 - [OpenCV 4.10.0 官方变更记录](https://github.com/opencv/opencv/wiki/OpenCV-Change-Logs-v2.2%E2%80%90v4.10)：

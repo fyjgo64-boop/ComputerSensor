@@ -2,8 +2,12 @@ services:
   computer-sensor:
     build:
       context: .
+      network: host
       args:
         OPENCV_VERSION: 4.10.0
+        HTTP_PROXY: ${BUILD_PROXY:-}
+        HTTPS_PROXY: ${BUILD_PROXY:-}
+        NO_PROXY: localhost,127.0.0.1
     image: computer-sensor:kilted-opencv-4.10
     network_mode: host
     ipc: host

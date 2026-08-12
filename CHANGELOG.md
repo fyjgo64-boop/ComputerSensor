@@ -37,6 +37,12 @@
 - 修正预检中可选字符设备不存在时在 `set -e` 下错误返回失败的问题。
 - N10 设备发现扩展为同时支持 `ttyACM`/`ttyUSB`，优先使用实机序列号对应的
   `/dev/serial/by-id`，再映射为容器内固定 `/dev/lslidar_n10`。
+- Docker 构建内的 Ubuntu Ports 与 ROS 2 软件源按中科大镜像站说明切换到 arm64 Noble/ROS 2
+  镜像，并关闭无用的 `deb-src` 索引下载；宿主 PiOS 的 Debian 源不混改。
+- 新增仅写入 `/run/systemd/system` 的 Docker 临时代理拉取脚本，完成或失败均自动移除配置并
+  重启 Docker，不把 `127.0.0.1:7897` 固化为系统代理。
+- Docker/Compose 构建支持通过 `BUILD_PROXY` 临时传入 HTTP(S) 代理，OpenCV 4.10.0 构建增加
+  `videoio` 模块，为 USB-A 摄像头 C++ 采集预留完整能力。
 
 ### Safety
 

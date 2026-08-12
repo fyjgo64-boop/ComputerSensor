@@ -44,7 +44,15 @@ if docker compose version >/dev/null 2>&1; then
   docker compose run --rm computer-sensor bash -lc "${run_command}"
 else
   echo "Docker Compose plugin not found; using equivalent native Docker commands."
-  docker build --build-arg OPENCV_VERSION=4.10.0 \
+  build_args=(--network host --build-arg OPENCV_VERSION=4.10.0)
+  if [[ -n "${BUILD_PROXY:-}" ]]; then
+    build_args+=(
+      --build-arg "HTTP_PROXY=${BUILD_PROXY}"
+      --build-arg "HTTPS_PROXY=${BUILD_PROXY}"
+      --build-arg NO_PROXY=localhost,127.0.0.1
+    )
+  fi
+  docker build "${build_args[@]}" \
     --tag computer-sensor:kilted-opencv-4.10 .
   docker run --rm --network host --ipc host --privileged \
     --user "${LOCAL_UID}:${LOCAL_GID}" \

@@ -25,3 +25,16 @@
 - N10 实测 USB 身份：VID:PID `1a86:55d4`，序列号 `5A6C071036`，内核 `cdc_acm`，
   `/dev/ttyACM0`；稳定路径为
   `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A6C071036-if00`。
+
+## 2026-08-12 网络与软件源验收
+
+- 树莓派本机 `127.0.0.1:7897` 由 `verge-mihomo` 监听；用作 HTTP CONNECT 代理访问
+  `registry-1.docker.io` 时完成 TLS 验证并收到 Registry 标准 401 挑战，证明链路有效。
+- 审计确认 PiOS 主机仍使用 Debian/Raspberry Pi 官方源，并非中科大源；为避免发行版混用，
+  没有修改主机 APT 源。
+- 容器内 Ubuntu Noble arm64 改用中科大 `ubuntu-ports` 镜像，ROS 2 改用中科大 `ros2`
+  镜像；两个镜像的 Noble `InRelease` 均在树莓派实测返回 HTTP 200。
+- 经 `127.0.0.1:7897` 下载相同索引测速：官方 Ubuntu Ports 约 0.16 MB/s、官方 ROS 2
+  约 0.86 MB/s；中科大对应镜像约 0.87 MB/s 与 4.55 MB/s，因此构建选用中科大镜像。
+- 从 ROS 2 Noble 索引实测解析到 `ros-kilted-ros-base` 候选版本
+  `0.12.0-2noble.20260604.145738`。

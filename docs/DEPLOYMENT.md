@@ -68,8 +68,10 @@ Raspberry Pi OS 64 位：
 
 ```bash
 ./scripts/install_docker_debian.sh
-docker compose build
-docker compose run --rm computer-sensor ./scripts/build_workspace.sh
+# Docker Hub 直连受限时，只为本次拉取启用树莓派本机代理：
+./scripts/pull_kilted_with_temporary_proxy.sh http://127.0.0.1:7897
+# 构建阶段同样仅临时传入代理；不写系统全局代理：
+BUILD_PROXY=http://127.0.0.1:7897 ./scripts/run_docker.sh
 ```
 
 构建脚本会从厂商官方仓库导入固定提交并应用 Kilted/C++17 兼容调整。首次构建 OpenCV/PCL 会
@@ -112,8 +114,7 @@ ros2 topic echo --once /serial/rx
 
 应收到 `[65, 66, 67]`。测试完成后断电拆除短接，再连接实际 3.3 V 串口设备。
 
-## 尚未实机验证的原因
+## 实机状态
 
-Raspberry Pi Connect URL 依赖浏览器账户登录态。当前 Codex 任务能把页面打开到右侧浏览器面板，
-但没有网页键盘/点击能力，不能向该终端发送命令。因此本文不会声称远端安装已经完成；上述每一步
-均包含可观察的验收条件，待终端以 SSH 或本任务可操作终端接入后才能完成实机闭环。
+当前已通过专用 SSH 密钥接入树莓派，逐项执行结果记录在 `docs/DEPLOYMENT_LOG.md`。计划步骤不能
+代替该日志中的实测结果；未完成的硬件闭环仍会明确标注为未验收。

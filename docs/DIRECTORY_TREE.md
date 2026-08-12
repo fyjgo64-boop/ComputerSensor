@@ -27,6 +27,7 @@ ComputerSensor/
 │   ├── install_lslidar_udev_rule.sh      # 安装 /dev/lslidar_n10 别名
 │   ├── patch_lslidar_kilted.sh           # Kilted/C++17 兼容调整
 │   ├── preflight.sh                    # OS/架构/设备只读探测
+│   ├── pull_kilted_with_temporary_proxy.sh # 仅本次拉取使用 Docker 代理
 │   ├── run_docker.sh                   # 构建并启动传感器栈
 │   └── verify_pi5_gpio_uart.sh         # 重启后 UART 验收
 └── src/
