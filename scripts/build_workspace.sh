@@ -9,6 +9,7 @@ if [[ -f /opt/opencv-4.10/lib/cmake/opencv4/OpenCVConfig.cmake ]]; then
 fi
 
 cd "${workspace}"
+"${workspace}/scripts/import_lslidar_n10.sh"
 rosdep install --from-paths src --ignore-src --rosdistro kilted -y \
   --skip-keys libopencv-dev
 colcon build --symlink-install --event-handlers console_direct+ \

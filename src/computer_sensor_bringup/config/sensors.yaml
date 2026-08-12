@@ -9,7 +9,7 @@ apriltag_detector:
 
 linux_serial_bridge:
   ros__parameters:
-    # Pi 5 RP1 UART0 on GPIO14/15 after dtoverlay=uart0-pi5.
+    # STM32 only: Pi 5 RP1 UART0 on GPIO14/15 after dtoverlay=uart0-pi5.
     # Do not use /dev/serial0: on Pi 5 it normally targets debug UART10.
     device: /dev/ttyAMA0
     baud_rate: 115200

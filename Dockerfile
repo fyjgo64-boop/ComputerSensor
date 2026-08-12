@@ -5,9 +5,11 @@ ARG DEBIAN_FRONTEND=noninteractive
 
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential ca-certificates cmake git ninja-build pkg-config \
-    python3-colcon-common-extensions python3-rosdep \
+    python3-colcon-common-extensions python3-rosdep python3-vcstool \
     ros-kilted-ament-lint-auto ros-kilted-ament-lint-common \
-    ros-kilted-geometry-msgs ros-kilted-sensor-msgs ros-kilted-std-msgs \
+    ros-kilted-diagnostic-updater ros-kilted-geometry-msgs \
+    ros-kilted-pcl-conversions ros-kilted-sensor-msgs ros-kilted-std-msgs \
+    libboost-thread-dev libpcap-dev libpcl-dev \
     libjpeg-dev libpng-dev libtiff-dev libv4l-dev \
  && rm -rf /var/lib/apt/lists/*
 

@@ -8,6 +8,7 @@ ComputerSensor/
 ├── CHANGELOG.md                       # 从 2026-08-12 起逐项变更
 ├── Dockerfile                         # Kilted + OpenCV 4.10.0 arm64 环境
 ├── LICENSE                            # Apache-2.0
+├── lslidar_n10.repos                  # 固定官方 N10 驱动提交
 ├── README.md                          # 项目入口
 ├── compose.yaml                       # Pi OS 容器运行配置
 ├── docs/
@@ -19,6 +20,10 @@ ComputerSensor/
 │   ├── capture_versions.sh            # 运行环境版本快照
 │   ├── configure_pi5_gpio_uart.sh      # GPIO14/15 RP1 UART0 配置
 │   ├── install_docker_debian.sh        # Docker 官方 apt 安装
+│   ├── import_lslidar_n10.sh            # 导入固定版本厂商驱动
+│   ├── inspect_lslidar_usb.sh            # 读取 N10 USB 串口身份
+│   ├── install_lslidar_udev_rule.sh      # 安装 /dev/lslidar_n10 别名
+│   ├── patch_lslidar_kilted.sh           # Kilted/C++17 兼容调整
 │   ├── preflight.sh                    # OS/架构/设备只读探测
 │   ├── run_docker.sh                   # 构建并启动传感器栈
 │   └── verify_pi5_gpio_uart.sh         # 重启后 UART 验收
@@ -30,6 +35,7 @@ ComputerSensor/
     ├── computer_sensor_bringup/
     │   ├── CMakeLists.txt
     │   ├── package.xml
+    │   ├── config/lslidar_n10.yaml
     │   ├── config/sensors.yaml
     │   └── launch/sensors.launch.xml
     ├── computer_sensor_interfaces/
@@ -47,5 +53,8 @@ ComputerSensor/
         ├── package.xml
         └── src/linux_serial_bridge_node.cpp
 ```
+
+`src/lslidar_ros2_driver/` 由 `vcs import` 在树莓派构建时生成，是固定 SHA 的独立 GPLv3 Git
+checkout，不进入本仓库。其可重复修改由 `scripts/patch_lslidar_kilted.sh` 记录。
 
 首次 `colcon build` 会在根目录生成 `build/`、`install/`、`log/`，这些目录不受 Git 管理。

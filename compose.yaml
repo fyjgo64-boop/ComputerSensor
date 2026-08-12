@@ -8,9 +8,13 @@ services:
     network_mode: host
     ipc: host
     privileged: true
+    devices:
+      - "/dev/ttyAMA0:/dev/ttyAMA0"
+      - "/dev/lslidar_n10:/dev/lslidar_n10"
     user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
     group_add:
       - "${SERIAL_GID:-20}"
+      - "${LIDAR_GID:-20}"
       - "${VIDEO_GID:-44}"
     volumes:
       - .:/workspaces/ComputerSensor

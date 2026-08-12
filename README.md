@@ -1,21 +1,24 @@
 # ComputerSensor
 
 Raspberry Pi 5 传感器工作区：ROS 2 Kilted、OpenCV 4.10.0、AprilTag
-TAG36H11、Linux POSIX 串口和雷达 `LaserScan` 接口。所有运行节点均为 C++17，使用
+TAG36H11、STM32 Linux POSIX 串口和镭神 N10 USB 雷达。所有项目节点均为 C++17，使用
 `ament_cmake`、`package.xml`、`rosdep`、`colcon`、参数文件和 ROS 2 launch。
 
 ## 已实现
 
 - `apriltag_detector_cpp`：订阅 `sensor_msgs/Image` 与 `CameraInfo`，使用 OpenCV
   `ArucoDetector` 和 `DICT_APRILTAG_36h11`，发布角点、ID、相机光学坐标系下的位姿和重投影误差。
-- `linux_serial_bridge_cpp`：Linux `termios` + `poll` 双向串口桥，默认连接 Pi 5
-  RP1 UART0 `/dev/ttyAMA0`（GPIO14 TX、GPIO15 RX）。
+- `linux_serial_bridge_cpp`：Linux `termios` + `poll` 双向串口桥，只连接 STM32，默认使用
+  Pi 5 RP1 UART0 `/dev/ttyAMA0`（GPIO14 TX、GPIO15 RX）。
+- `Lslidar_ROS2_driver`：通过 `lslidar_n10.repos` 固定厂商 `N10_V1.0` 的完整提交，在 Pi
+  上导入后做可重复的 Kilted/C++17 构建兼容调整；N10 走 USB-A，使用 `/dev/lslidar_n10`。
 - `lidar_monitor_cpp`：订阅标准 `sensor_msgs/LaserScan`，检查数据新鲜度、有效射线数和最近距离。
 - `computer_sensor_interfaces`：项目消息接口。
 - `computer_sensor_bringup`：统一 XML launch 和 YAML 参数。
 
-雷达的厂商协议/驱动不能在型号未知时臆造。真实驱动应发布 `/scan`；本工程已准备标准接口和
-串口原始字节通道。提供雷达的品牌、型号、波特率和协议文档后，再增加独立 C++ 驱动包。
+N10 与 STM32 是两个完全独立的设备：N10 的官方驱动直接独占 USB 串口，STM32 串口桥直接独占
+`/dev/ttyAMA0`，两者禁止配置为同一个设备。厂商源码是 GPLv3，保持为独立 Git checkout，
+不复制进本仓库历史。
 
 ## Pi 5 串口特别说明
 
@@ -41,6 +44,15 @@ cd ~/ComputerSensor
 ./scripts/verify_pi5_gpio_uart.sh
 ```
 
+N10 接入 USB-A 后识别并安装稳定别名：
+
+```bash
+./scripts/inspect_lslidar_usb.sh
+# 只有一个 ttyUSB 时可不带参数；否则明确传入 N10，例如 /dev/ttyUSB1。
+./scripts/install_lslidar_udev_rule.sh /dev/ttyUSB0
+ls -l /dev/lslidar_n10
+```
+
 ## Raspberry Pi OS 64 位安装（官方推荐的容器路线）
 
 ROS 官方针对 Raspberry Pi OS 的 Kilted 指南推荐使用 64 位系统并运行官方 Ubuntu
@@ -56,8 +68,8 @@ docker compose build
 
 容器使用官方 `ros:kilted-ros-base-noble` arm64 基础镜像，并从 OpenCV 官方仓库固定
 `4.10.0` 标签构建最小模块集。容器临时启用 `privileged` 以访问相机和 UART；部署稳定后应
-在 `compose.yaml` 改成精确的 `devices:` 映射。启动脚本会把宿主机串口和相机设备的组 ID
-补进容器，工作区文件仍由当前用户拥有。
+进一步收紧容器权限。`compose.yaml` 已明确映射 STM32 与 N10 两个字符设备；启动脚本会把
+宿主机串口和相机设备的组 ID 补进容器，工作区文件仍由当前用户拥有。
 
 ## 开发与运行
 
@@ -65,6 +77,7 @@ docker compose build
 
 ```bash
 source /opt/ros/kilted/setup.bash
+./scripts/import_lslidar_n10.sh
 ./scripts/build_workspace.sh
 source install/setup.bash
 ros2 launch computer_sensor_bringup sensors.launch.xml
@@ -83,6 +96,9 @@ ros2 topic hz /apriltag/detections
 ros2 topic hz /scan
 ros2 topic echo /serial/rx
 ```
+
+厂商 `N10_V1.0` 分支只声明在 Ubuntu 20.04/ROS 2 Foxy 测试过；本项目对 Kilted 的兼容性
+必须以 Pi 上实际 `colcon build` 和 `/scan` 数据验收为准，不把源码审查等同于实机验证。
 
 ## Git 流程
 

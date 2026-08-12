@@ -20,9 +20,21 @@
 - 新增官方来源、部署验收、目录树与项目使用文档。
 - 新增 Apache-2.0 许可证和可审计运行环境版本快照脚本。
 - 容器以宿主用户写入工作区，并映射串口/相机设备组权限，避免 root 所属构建产物。
+- 明确 N10 通过 Pi 5 USB-A 接入，GPIO14/15 的 `/dev/ttyAMA0` 仅用于 STM32。
+- 新增 `lslidar_n10.repos`，固定厂商 `N10_V1.0` 完整提交 SHA，不使用浮动分支。
+- 新增厂商驱动导入及 ROS 2 Kilted/C++17 可重复兼容脚本，第三方源码保持独立 Git checkout。
+- 兼容脚本将厂商节点切换为 Kilted executor `spin_some()`，移除会强制 `abort()` 的 SIGINT
+  覆盖，并把串口包缓存改为栈上 `std::array` RAII 所有权，消除错误释放与重复释放路径。
+- 新增 N10 USB 串口识别与 udev 稳定别名 `/dev/lslidar_n10` 安装脚本。
+- 新增 N10 专用参数文件、统一 bringup 驱动节点以及 `/scan` 监控。
+- 容器补充 N10 驱动所需 PCL、pcap、Boost、diagnostic_updater、pcl_conversions 和 vcstool。
+- Docker 显式映射 STM32 `/dev/ttyAMA0` 与 N10 `/dev/lslidar_n10`，保证宿主 udev 别名在
+  容器中仍是相同路径。
+- 所有部署 Shell 脚本在 Git 中记录可执行权限，克隆到树莓派后可直接运行。
 
 ### Safety
 
 - 明确禁止将 5 V UART 直连 Pi 5 3.3 V GPIO。
 - 阻止在非 arm64、非 Pi 5 或未知 OS 上盲目应用安装/串口配置。
 - 不修改父仓库已有 STM32 文件、视频和未提交更改。
+- 启动前拒绝 STM32 与 N10 解析为同一设备；多 USB 串口时拒绝猜测 N10 身份。

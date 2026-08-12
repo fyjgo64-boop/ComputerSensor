@@ -8,6 +8,7 @@
 printf '=== OS ===\n'; cat /etc/os-release
 printf '=== ARCH/MODEL ===\n'; uname -m; tr -d '\0' </proc/device-tree/model; echo
 printf '=== SERIAL ===\n'; ls -l /dev/serial* /dev/ttyAMA* 2>/dev/null || true
+printf '=== USB SERIAL ===\n'; ls -l /dev/ttyUSB* /dev/serial/by-id/* 2>/dev/null || true; lsusb
 printf '=== GPIO14/15 ===\n'; pinctrl get 14 15 2>/dev/null || true
 printf '=== OVERLAY HELP ===\n'; dtoverlay -h uart0-pi5 2>/dev/null || true
 printf '=== CONSOLE ===\n'; grep -oE 'console=[^ ]+' /proc/cmdline || true
@@ -43,7 +44,21 @@ cd ~/ComputerSensor
 `console=ttyAMA0,...`。若报告 `BOOT_UART=1`，bootloader 可能在 Linux 前向 GPIO14/15 发送
 调试字节；对会执行危险命令的外设必须先按官方 EEPROM 流程处理。
 
-## 4. 安装和构建
+## 4. 识别 N10 USB-A 串口
+
+先拔掉其他 USB 转串口设备，仅保留 N10，运行：
+
+```bash
+./scripts/inspect_lslidar_usb.sh
+./scripts/install_lslidar_udev_rule.sh /dev/ttyUSB0
+readlink -f /dev/lslidar_n10
+```
+
+若存在多个 `/dev/ttyUSB*`，必须结合 `ID_VENDOR_ID`、`ID_MODEL_ID`、序列号以及插拔前后变化，
+明确把 N10 的设备路径传给安装脚本。脚本不会猜测。规则安装后重新插拔 N10，验收别名存在。
+GPIO14/15 的 `/dev/ttyAMA0` 始终留给 STM32。
+
+## 5. 安装和构建
 
 Raspberry Pi OS 64 位：
 
@@ -53,9 +68,10 @@ docker compose build
 docker compose run --rm computer-sensor ./scripts/build_workspace.sh
 ```
 
-首次构建 OpenCV 会耗时并需要足够存储空间。确保 Pi 5 有可靠电源和散热。
+构建脚本会从厂商官方仓库导入固定提交并应用 Kilted/C++17 兼容调整。首次构建 OpenCV/PCL 会
+耗时并需要足够存储空间。确保 Pi 5 有可靠电源和散热。
 
-## 5. 运行
+## 6. 运行
 
 先按设备实际值修改 `src/computer_sensor_bringup/config/sensors.yaml`，再执行：
 
@@ -63,15 +79,25 @@ docker compose run --rm computer-sensor ./scripts/build_workspace.sh
 ./scripts/run_docker.sh
 ```
 
-摄像头发布方必须提供 `/camera/image_raw` 与有效 `/camera/camera_info`。雷达厂商驱动必须发布
+摄像头发布方必须提供 `/camera/image_raw` 与有效 `/camera/camera_info`。N10 驱动应发布
 `/scan`。若暂时只测试某一部分：
 
 ```bash
 ros2 launch computer_sensor_bringup sensors.launch.xml use_serial_bridge:=false
+ros2 launch computer_sensor_bringup sensors.launch.xml use_lidar_driver:=false
 ros2 launch computer_sensor_bringup sensors.launch.xml use_lidar_monitor:=false
 ```
 
-## 6. 串口回环验收
+N10 验收：
+
+```bash
+ros2 node list
+ros2 topic info /scan --verbose
+ros2 topic hz /scan
+ros2 topic echo /scan --once
+```
+
+## 7. STM32 串口回环验收
 
 断电接线：GPIO14/物理 pin 8 与 GPIO15/物理 pin 10 短接，仅用于回环测试。上电运行桥后：
 

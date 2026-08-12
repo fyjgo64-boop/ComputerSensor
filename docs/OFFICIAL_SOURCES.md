@@ -54,3 +54,22 @@
 串口实现直接使用 Linux/POSIX C 库接口：`open(2)`、`termios(3)`、`poll(2)`、`read(2)`、
 `write(2)`。资源由 C++ RAII 封装，节点退出时关闭文件描述符。仅支持 Linux 标准波特率；不支持的
 任意波特率会在启动时明确报错，不静默降级。
+
+## 镭神 N10
+
+- [Lslidar 官方 ROS 2 驱动仓库](https://github.com/Lslidar/Lslidar_ROS2_driver)：N10 使用独立
+  `N10_V1.0` 分支。
+- [N10_V1.0 官方提交](https://github.com/Lslidar/Lslidar_ROS2_driver/commit/bef9d813d108c4dde2523b9d20f76e4936016ee0)：
+  本项目固定完整 SHA `bef9d813d108c4dde2523b9d20f76e4936016ee0`，不跟随分支漂移。
+- [厂商 N10 参数文件](https://raw.githubusercontent.com/Lslidar/Lslidar_ROS2_driver/N10_V1.0/lslidar_driver/params/lsx10.yaml)：
+  串口入口参数名是 `serial_port_`，默认 `/dev/ttyUSB0`；设备选择是 `lidar_name`。
+- 厂商 README 声明该分支测试环境是 Ubuntu 20.04 + ROS 2 Foxy，源码对 N10 固定使用
+  230400 baud、58 字节包、16 个点，并发布标准 `sensor_msgs/LaserScan`。Kilted 并非厂商
+  已声明支持的平台，因此本项目保留可审计兼容脚本，并要求在 Pi 5 上构建和实测。
+
+USB VID/PID 和序列号由实际 USB 转串口芯片决定，官方仓库没有给出可安全硬编码的值。因此
+udev 规则必须先从树莓派实际设备的 `udevadm info` 获取，不能凭型号猜测。
+
+Kilted 的 [rclcpp executor API](https://docs.ros.org/en/kilted/p/rclcpp/generated/classrclcpp_1_1Executor.html)
+用于替换厂商 Foxy 代码中的旧式自由函数 `rclcpp::spin_some(node)`；改动由固定输入版本和 Git
+diff 共同约束。

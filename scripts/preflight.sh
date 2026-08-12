@@ -30,6 +30,11 @@ echo "SERIAL_ALIASES:"
 ls -l /dev/serial* 2>/dev/null || true
 echo "UART_DEVICES:"
 ls -l /dev/ttyAMA* /dev/ttyUSB* /dev/ttyACM* 2>/dev/null || true
+echo "USB_SERIAL_BY_ID:"
+ls -l /dev/serial/by-id/* 2>/dev/null || true
+if command -v lsusb >/dev/null 2>&1; then
+  lsusb
+fi
 if command -v pinctrl >/dev/null 2>&1; then
   pinctrl get 14 15 || true
 fi

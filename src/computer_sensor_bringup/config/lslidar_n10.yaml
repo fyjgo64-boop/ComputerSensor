@@ -1,0 +1,18 @@
+/lslidar_driver_node:
+  ros__parameters:
+    frame_id: laser_link
+    lidar_name: N10
+    interface_selection: serial
+    # USB-A lidar only. A udev rule maps its ttyUSB device to this stable alias.
+    serial_port_: /dev/lslidar_n10
+    angle_disable_min: 0.0
+    angle_disable_max: 0.0
+    min_range: 0.0
+    max_range: 200.0
+    use_gps_ts: false
+    compensation: false
+    high_reflection: false
+    pubScan: true
+    pubPointCloud2: false
+    scan_topic: /scan
+    pointcloud_topic: /lslidar_point_cloud
