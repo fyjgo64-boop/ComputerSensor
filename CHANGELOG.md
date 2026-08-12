@@ -43,6 +43,8 @@
   重启 Docker，不把 `127.0.0.1:7897` 固化为系统代理。
 - Docker/Compose 构建支持通过 `BUILD_PROXY` 临时传入 HTTP(S) 代理，OpenCV 4.10.0 构建增加
   `videoio` 模块，为 USB-A 摄像头 C++ 采集预留完整能力。
+- `build_workspace.sh` 仅在加载 ROS 2 官方生成的 `setup.bash` 时暂时关闭 Bash nounset，随后
+  立即恢复，兼容其对可选 `AMENT_TRACE_SETUP_FILES` 变量的探测。
 
 ### Safety
 

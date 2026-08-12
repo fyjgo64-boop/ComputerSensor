@@ -38,3 +38,14 @@
   约 0.86 MB/s；中科大对应镜像约 0.87 MB/s 与 4.55 MB/s，因此构建选用中科大镜像。
 - 从 ROS 2 Noble 索引实测解析到 `ros-kilted-ros-base` 候选版本
   `0.12.0-2noble.20260604.145738`。
+
+## 2026-08-12 Kilted/OpenCV 容器构建
+
+- 从 Docker Hub 拉取官方 arm64 `ros:kilted-ros-base-noble` 成功，镜像仓库 digest 为
+  `sha256:4ca53d5b084bdbe92a7a7d7186f56db6a716a6c7c33ad401ddb0ec82d6e9e479`。
+- 临时 Docker daemon 代理在拉取结束后已删除，`systemctl show docker -p Environment` 为空。
+- `computer-sensor:kilted-opencv-4.10` 构建成功，镜像 ID
+  `sha256:ff48cd3859dfb87333f324763575e713ed95962cbd6aabeb5a7dc8688b398467`；容器实测
+  `ROS_DISTRO=kilted`、OpenCV 配置版本 `4.10.0`、`libopencv_videoio.so` 存在。
+- 首次工作区构建在加载 ROS `setup.bash` 时因脚本过早启用 nounset 退出；未进入源码构建。
+  已把 nounset 限定为加载环境后再启用，继续验收。
