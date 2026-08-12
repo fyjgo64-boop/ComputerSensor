@@ -69,9 +69,14 @@ if [[ -n "$(git -C "${vendor}" status --porcelain)" ]]; then
         "${modified[4]}" == "lslidar_driver/src/lslidar_driver_node.cc" && \
         "${modified[5]}" == "lslidar_msgs/CMakeLists.txt" ]] && \
      grep -q 'while (rclcpp::ok())' "${vendor}/lslidar_driver/src/input.cc"; then
-    sed -i \
-      -e 's/rosidl_generate_interfaces(${PROJECT_NAME}/rosidl_generate_interfaces(\\n  ${PROJECT_NAME}/' \
+    sed -i -e 's/rosidl_generate_interfaces(\\n  /rosidl_generate_interfaces(/' \
       "${messages_cmake}"
+    if ! grep -q '^[[:space:]]*${PROJECT_NAME}$' "${messages_cmake}"; then
+      sed -i \
+        -e 's/rosidl_generate_interfaces(${PROJECT_NAME}/rosidl_generate_interfaces(\
+  ${PROJECT_NAME}/' \
+        "${messages_cmake}"
+    fi
     grep -q '^[[:space:]]*${PROJECT_NAME}$' "${messages_cmake}"
     git -C "${vendor}" diff --check
     echo "Upgraded the audited patch with standard interface project naming."
@@ -123,7 +128,8 @@ sed -i \
 sed -i \
   -e 's/cmake_minimum_required(VERSION 3.5)/cmake_minimum_required(VERSION 3.16)/' \
   -e 's/set(CMAKE_CXX_STANDARD 14)/set(CMAKE_CXX_STANDARD 17)/' \
-  -e 's/rosidl_generate_interfaces(lslidar_msgs/rosidl_generate_interfaces(\\n  ${PROJECT_NAME}/' \
+  -e 's/rosidl_generate_interfaces(lslidar_msgs/rosidl_generate_interfaces(\
+  ${PROJECT_NAME}/' \
   "${messages_cmake}"
 
 grep -q 'set(CMAKE_CXX_STANDARD 17)' "${driver_cmake}"
