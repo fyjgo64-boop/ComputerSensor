@@ -14,8 +14,9 @@ RUN sed -i 's@http://ports.ubuntu.com/ubuntu-ports/@https://mirrors.ustc.edu.cn/
     ros-kilted-ament-lint-auto ros-kilted-ament-lint-common \
     ros-kilted-diagnostic-updater ros-kilted-geometry-msgs \
     ros-kilted-pcl-conversions ros-kilted-sensor-msgs ros-kilted-std-msgs \
+    ros-kilted-rviz2 \
     libboost-thread-dev libpcap-dev libpcl-dev \
-    libjpeg-dev libpng-dev libtiff-dev libv4l-dev \
+    libgtk-3-dev libjpeg-dev libpng-dev libtiff-dev libv4l-dev \
  && rm -rf /var/lib/apt/lists/*
 
 RUN git clone --branch "${OPENCV_VERSION}" --depth 1 \
@@ -23,7 +24,7 @@ RUN git clone --branch "${OPENCV_VERSION}" --depth 1 \
  && cmake -S /tmp/opencv -B /tmp/opencv-build -G Ninja \
       -DCMAKE_BUILD_TYPE=Release \
       -DCMAKE_INSTALL_PREFIX=/opt/opencv-4.10 \
-      -DBUILD_LIST=core,imgproc,calib3d,objdetect,videoio \
+      -DBUILD_LIST=core,imgproc,calib3d,highgui,objdetect,videoio \
       -DBUILD_TESTS=OFF -DBUILD_PERF_TESTS=OFF -DBUILD_EXAMPLES=OFF \
       -DBUILD_opencv_apps=OFF -DBUILD_JAVA=OFF -DBUILD_opencv_python3=OFF \
       -DWITH_IPP=OFF -DWITH_OPENCL=OFF \

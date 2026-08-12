@@ -57,6 +57,8 @@
   位姿，完成真实标定后才配置 9 元相机矩阵并发布 `CameraInfo`。
 - 树莓派实机完成 8 包 colcon/ament 全量测试、五节点统一启动、USB 相机图像、N10 扫描和
   Linux GPIO UART 设备打开验收，真实结果写入部署日志。
+- 镜像增加官方 Kilted RViz2、GTK3 和 OpenCV 4.10 HighGUI；新增原生 C++
+  `VideoCapture + imshow` 查看器及树莓派桌面双窗口启动脚本。
 
 ### Safety
 
