@@ -61,6 +61,8 @@
   `VideoCapture + imshow` 查看器及树莓派桌面双窗口启动脚本。
 - 修正原生查看器直接链接源码安装于 `/opt/opencv-4.10` 的共享库，不依赖系统中不存在的
   `opencv4.pc`；树莓派实机确认 RViz2 与 `/dev/video0` HighGUI 窗口同时持续运行。
+- 新增 N10 专用 ROS 2 launch、RViz2 `/scan` 配置和一键启动脚本；实机确认约 10 Hz 扫描，
+  RViz2 成功显示 `laser_link` 坐标系下的实时环境轮廓。
 
 ### Safety
 

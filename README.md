@@ -109,6 +109,16 @@ DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_desktop_visualization.
 两个窗口分别运行在 `computer-sensor-rviz` 与 `computer-sensor-opencv-viewer` 容器中；
 OpenCV 窗口按 `q` 退出。该查看器独占 `/dev/video0`，不要与 `usb_camera_cpp` 同时打开同一设备。
 
+只启动 N10 雷达节点和已配置 `/scan` 的 RViz2：
+
+```bash
+cd ~/ComputerSensor
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_lidar_rviz.sh
+```
+
+该命令使用专用 `lidar.launch.xml`，不会启动摄像头、AprilTag 或 STM32 串口桥；RViz 固定坐标系为
+`laser_link`，使用 Best Effort QoS 显示 `/scan`。
+
 厂商 `N10_V1.0` 分支只声明在 Ubuntu 20.04/ROS 2 Foxy 测试过；本项目对 Kilted 的兼容性
 必须以 Pi 上实际 `colcon build` 和 `/scan` 数据验收为准，不把源码审查等同于实机验证。
 

@@ -84,3 +84,14 @@
 - `computer-sensor-opencv-viewer` 持续运行，进程为原生 C++ 编译出的
   `/tmp/opencv_native_viewer /dev/video0`；桌面截图确认实时摄像头画面正常显示。
 - 启动约一分钟后两个容器状态均为 `Up`；当时根分区剩余约 6.3 GiB。窗口按用户要求保留运行。
+
+## 2026-08-12 N10 RViz2 实时显示验收
+
+- 新增只包含 `lslidar_driver_node` 与 `lidar_monitor` 的 `lidar.launch.xml`，启动时没有占用
+  `/dev/video0` 或 `/dev/ttyAMA0`；原 OpenCV 摄像头窗口继续运行。
+- N10 驱动实机打开 `/dev/lslidar_n10` 230400 baud，发布 `/scan`；8 秒采样平均频率稳定在
+  约 9.99–10.02 Hz。
+- 监控节点连续收到 `frame=laser_link`、每帧 448–449 rays、约 394–406 个有效测距点；消息年龄
+  约 0.03–0.05 秒。
+- RViz2 使用 `laser_link` 固定坐标系和 Best Effort `/scan` LaserScan 显示；树莓派桌面截图确认
+  实时环境轮廓已显示。`computer-sensor-lidar` 与 `computer-sensor-rviz` 保持运行。
