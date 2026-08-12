@@ -7,9 +7,8 @@ usb_camera:
     fps: 30.0
     image_topic: /camera/image_raw
     camera_info_topic: /camera/camera_info
-    # Fill these after camera calibration; leave empty to publish images without pose intrinsics.
-    camera_matrix: []
-    distortion: []
+    # After calibration, add camera_matrix (9 doubles) and distortion here.
+    # Without calibration the image and tag IDs/corners are still published, but pose is not.
 
 apriltag_detector:
   ros__parameters:

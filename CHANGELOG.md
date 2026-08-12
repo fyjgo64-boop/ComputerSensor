@@ -53,6 +53,8 @@
   包的 `rosidl_generate_interfaces` 改用标准 `${PROJECT_NAME}`，纳入固定版本补丁。
 - 新增纯 C++17 `usb_camera_cpp`，通过 OpenCV 4.10 V4L2/MJPEG 打开 `/dev/video0`，发布
   `/camera/image_raw` 与标定后的 `/camera/camera_info`；统一 launch 默认组成完整视觉链。
+- 默认参数不写入无类型 YAML 空数组；未标定时发布图像和 AprilTag ID/角点但不伪造内参或
+  位姿，完成真实标定后才配置 9 元相机矩阵并发布 `CameraInfo`。
 
 ### Safety
 
