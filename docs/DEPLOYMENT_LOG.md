@@ -65,3 +65,10 @@
   640x480 30 fps；据此补充本项目 C++ V4L2 相机发布节点，待再次构建运行验收。
 - 相机节点首次统一启动在读取 YAML 无类型空数组时按 ROS 2 参数规则拒绝启动；已移除空数组，
   保持未标定状态，不用猜测值伪造真实相机内参。
+- 增加相机包后最终工作区结果：8 个包完成；`53 tests, 0 errors, 0 failures, 4 skipped`。
+- 完整五节点 launch 实测：`usb_camera` 通过 OpenCV 4.10.0 打开 `/dev/video0` 640x480；
+  `/camera/image_raw` 在同时检测/标注负载下约 18–19 Hz；`apriltag_detector` 持续发布
+  `/apriltag/detections`，现场画面无 TAG36H11，收到的真实结果为 `detections: []`。
+- ROS graph 实测节点为 `/usb_camera`、`/apriltag_detector`、`/linux_serial_bridge`、
+  `/lslidar_driver_node`、`/lidar_monitor`；预期图像、检测、串口和 `/scan` 话题均存在。
+- 临时验收容器已正常停止并删除；无项目容器在后台残留。根分区最终剩余约 8.6 GiB。

@@ -55,6 +55,8 @@
   `/camera/image_raw` 与标定后的 `/camera/camera_info`；统一 launch 默认组成完整视觉链。
 - 默认参数不写入无类型 YAML 空数组；未标定时发布图像和 AprilTag ID/角点但不伪造内参或
   位姿，完成真实标定后才配置 9 元相机矩阵并发布 `CameraInfo`。
+- 树莓派实机完成 8 包 colcon/ament 全量测试、五节点统一启动、USB 相机图像、N10 扫描和
+  Linux GPIO UART 设备打开验收，真实结果写入部署日志。
 
 ### Safety
 
