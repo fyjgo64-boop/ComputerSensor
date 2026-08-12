@@ -105,6 +105,9 @@ private:
   {
     const double trace = rotation.at<double>(0, 0) + rotation.at<double>(1, 1) +
       rotation.at<double>(2, 2);
+    const bool x_axis_is_dominant =
+      rotation.at<double>(0, 0) > rotation.at<double>(1, 1) &&
+      rotation.at<double>(0, 0) > rotation.at<double>(2, 2);
     geometry_msgs::msg::Quaternion q;
     if (trace > 0.0) {
       const double s = std::sqrt(trace + 1.0) * 2.0;
@@ -112,9 +115,7 @@ private:
       q.x = (rotation.at<double>(2, 1) - rotation.at<double>(1, 2)) / s;
       q.y = (rotation.at<double>(0, 2) - rotation.at<double>(2, 0)) / s;
       q.z = (rotation.at<double>(1, 0) - rotation.at<double>(0, 1)) / s;
-    } else if (
-      rotation.at<double>(0, 0) > rotation.at<double>(1, 1) &&
-      rotation.at<double>(0, 0) > rotation.at<double>(2, 2)) {
+    } else if (x_axis_is_dominant) {
       const double s = std::sqrt(1.0 + rotation.at<double>(0, 0) -
         rotation.at<double>(1, 1) - rotation.at<double>(2, 2)) * 2.0;
       q.w = (rotation.at<double>(2, 1) - rotation.at<double>(1, 2)) / s;
