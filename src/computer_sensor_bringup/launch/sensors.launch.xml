@@ -3,8 +3,14 @@
   <arg name="params_file" default="$(find-pkg-share computer_sensor_bringup)/config/sensors.yaml"/>
   <arg name="lidar_params_file" default="$(find-pkg-share computer_sensor_bringup)/config/lslidar_n10.yaml"/>
   <arg name="use_lidar_driver" default="true"/>
+  <arg name="use_camera" default="true"/>
   <arg name="use_serial_bridge" default="true"/>
   <arg name="use_lidar_monitor" default="true"/>
+
+  <node if="$(var use_camera)" pkg="usb_camera_cpp" exec="usb_camera_node"
+        name="usb_camera" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
 
   <node pkg="apriltag_detector_cpp" exec="apriltag_detector_node"
         name="apriltag_detector" output="screen">

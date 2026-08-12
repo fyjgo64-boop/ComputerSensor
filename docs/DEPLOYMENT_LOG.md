@@ -57,3 +57,9 @@
   增量构建。
 - 第四次增量构建全部 7 个包完成；`colcon test` 的剩余失败均为 ament lint：三个自有 C++
   文件的版权头/格式，以及厂商消息包一处 CMake 风格。未跳过测试，按 lint 输出逐项修复。
+- 最终 7 包工作区构建与测试通过：`41 tests, 0 errors, 0 failures, 3 skipped`。
+- 首次统一 launch 运行验收成功：AprilTag 节点报告 OpenCV 4.10.0/TAG36H11；串口桥打开
+  `/dev/ttyAMA0` 115200 8N1；N10 打开 `/dev/lslidar_n10` 230400，并约 10 Hz 发布 `/scan`，
+  每帧约 448–450 rays、约 397 个有效测距点。
+- 实机 `/dev/video0` 是 Sonix USB 2.0 Camera，支持 MJPEG 640x480 约 120 fps 和 YUYV
+  640x480 30 fps；据此补充本项目 C++ V4L2 相机发布节点，待再次构建运行验收。

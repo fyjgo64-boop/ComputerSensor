@@ -6,6 +6,8 @@ TAG36H11、STM32 Linux POSIX 串口和镭神 N10 USB 雷达。所有项目节点
 
 ## 已实现
 
+- `usb_camera_cpp`：通过 OpenCV 4.10/V4L2 采集 USB 摄像头，发布标准 `Image` 与
+  标定后的 `CameraInfo`。
 - `apriltag_detector_cpp`：订阅 `sensor_msgs/Image` 与 `CameraInfo`，使用 OpenCV
   `ArucoDetector` 和 `DICT_APRILTAG_36h11`，发布角点、ID、相机光学坐标系下的位姿和重投影误差。
 - `linux_serial_bridge_cpp`：Linux `termios` + `poll` 双向串口桥，只连接 STM32，默认使用

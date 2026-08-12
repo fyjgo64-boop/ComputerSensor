@@ -55,6 +55,10 @@ ComputerSensor/
         ├── CMakeLists.txt
         ├── package.xml
         └── src/linux_serial_bridge_node.cpp
+    └── usb_camera_cpp/
+        ├── CMakeLists.txt
+        ├── package.xml
+        └── src/usb_camera_node.cpp
 ```
 
 `src/lslidar_ros2_driver/` 由 `vcs import` 在树莓派构建时生成，是固定 SHA 的独立 GPLv3 Git

@@ -51,6 +51,8 @@
   `rclcpp::ok()`，修复链接错误并让 ROS 2 上下文负责正常退出。
 - 自有三个 C++ 节点补充 Apache-2.0 版权头并按 ament uncrustify/cpplint 修正格式；厂商消息
   包的 `rosidl_generate_interfaces` 改用标准 `${PROJECT_NAME}`，纳入固定版本补丁。
+- 新增纯 C++17 `usb_camera_cpp`，通过 OpenCV 4.10 V4L2/MJPEG 打开 `/dev/video0`，发布
+  `/camera/image_raw` 与标定后的 `/camera/camera_info`；统一 launch 默认组成完整视觉链。
 
 ### Safety
 

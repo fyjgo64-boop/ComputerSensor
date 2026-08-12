@@ -58,6 +58,7 @@ else
     --user "${LOCAL_UID}:${LOCAL_GID}" \
     --group-add "${SERIAL_GID}" --group-add "${LIDAR_GID}" --group-add "${VIDEO_GID}" \
     --device /dev/ttyAMA0:/dev/ttyAMA0 \
+    --device /dev/video0:/dev/video0 \
     --device "${LIDAR_DEVICE_SOURCE}:/dev/lslidar_n10" \
     --env "ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}" --env HOME=/tmp/computersensor-home \
     --volume "${workspace}:/workspaces/ComputerSensor" \
