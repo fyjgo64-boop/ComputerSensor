@@ -45,8 +45,8 @@
   `videoio` 模块，为 USB-A 摄像头 C++ 采集预留完整能力。
 - `build_workspace.sh` 仅在加载 ROS 2 官方生成的 `setup.bash` 时暂时关闭 Bash nounset，随后
   立即恢复，兼容其对可选 `AMENT_TRACE_SETUP_FILES` 变量的探测。
-- 容器镜像以 root 完成一次性 `rosdep init`，工作区构建再以普通用户执行 Kilted 专用
-  `rosdep update`，遵循 ROS 2 推荐的依赖解析流程。
+- 官方 Kilted 镜像已自带系统级 rosdep sources；工作区构建以普通用户执行 Kilted 专用
+  `rosdep update` 生成用户缓存，再解析依赖，遵循 ROS 2 推荐流程。
 
 ### Safety
 
