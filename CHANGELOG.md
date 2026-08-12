@@ -59,6 +59,8 @@
   Linux GPIO UART 设备打开验收，真实结果写入部署日志。
 - 镜像增加官方 Kilted RViz2、GTK3 和 OpenCV 4.10 HighGUI；新增原生 C++
   `VideoCapture + imshow` 查看器及树莓派桌面双窗口启动脚本。
+- 修正原生查看器直接链接源码安装于 `/opt/opencv-4.10` 的共享库，不依赖系统中不存在的
+  `opencv4.pc`；树莓派实机确认 RViz2 与 `/dev/video0` HighGUI 窗口同时持续运行。
 
 ### Safety
 

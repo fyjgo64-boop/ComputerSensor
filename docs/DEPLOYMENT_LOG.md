@@ -72,3 +72,15 @@
 - ROS graph 实测节点为 `/usb_camera`、`/apriltag_detector`、`/linux_serial_bridge`、
   `/lslidar_driver_node`、`/lidar_monitor`；预期图像、检测、串口和 `/scan` 话题均存在。
 - 临时验收容器已正常停止并删除；无项目容器在后台残留。根分区最终剩余约 8.6 GiB。
+
+## 2026-08-12 RViz2 与 OpenCV 原生窗口验收
+
+- 在同一 arm64 镜像中加入官方 Kilted `rviz2`、GTK3 和 OpenCV 4.10 `highgui` 后重新构建成功；
+  镜像 ID 为 `sha256:6a4a6cc28afbaa43b59298af234cfd5a24c4537e407ea8b43bf4938c89d52d55`。
+- 通过树莓派登录用户的 XWayland `DISPLAY=:0` 和 Xauthority 启动两个非特权容器；未在 Windows
+  开发机安装 ROS、RViz 或 OpenCV。
+- `computer-sensor-rviz` 持续运行，日志报告 OpenGL 4.5、`RViz is ready`；未启动传感器栈，
+  因而默认 Fixed Frame 暂无 TF 数据属于预期状态。
+- `computer-sensor-opencv-viewer` 持续运行，进程为原生 C++ 编译出的
+  `/tmp/opencv_native_viewer /dev/video0`；桌面截图确认实时摄像头画面正常显示。
+- 启动约一分钟后两个容器状态均为 `Up`；当时根分区剩余约 6.3 GiB。窗口按用户要求保留运行。

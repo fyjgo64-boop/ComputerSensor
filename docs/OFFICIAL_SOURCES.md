@@ -45,6 +45,18 @@ Ubuntu Noble 源写入宿主；两项镜像替换仅发生在 Kilted Noble 容�
 工程在 CMake 中使用 `find_package(OpenCV 4.10.0 EXACT ...)`，避免“安装了 OpenCV 4.x”却
 实际链接其他小版本。
 
+## 桌面可视化
+
+- [ROS 2 Kilted RViz2 官方文档](https://docs.ros.org/en/kilted/p/rviz2/)：RViz2 是 ROS 2 的
+  三维可视化程序，本工程使用 Kilted 软件包中的 `rviz2` 可执行文件。
+- [OpenCV 4.10 VideoCapture 官方文档](https://docs.opencv.org/4.10.0/d8/dfe/classcv_1_1VideoCapture.html)：
+  原生查看器用 `cv::VideoCapture` 和 `CAP_V4L2` 打开 Linux `/dev/video0`。
+- [OpenCV 4.10 HighGUI 官方文档](https://docs.opencv.org/4.10.0/d7/dfc/group__highgui.html)：
+  窗口由 `namedWindow`、`imshow` 和 `waitKey` 驱动；`waitKey` 同时负责 GUI 事件处理。
+
+这两个 GUI 都运行在树莓派本地 XWayland `DISPLAY=:0`，容器仅映射显示套接字、Xauthority 和
+所需设备，不在开发 PC 上安装或启动 ROS/OpenCV。
+
 ## Raspberry Pi 5 / RP1 UART
 
 - [Raspberry Pi UART 官方配置](https://www.raspberrypi.com/documentation/configuration/computers/raspberry-pi.html#configure-uarts)：

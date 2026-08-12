@@ -29,6 +29,9 @@ docker run "${common[@]}" --name computer-sensor-opencv-viewer \
   --device /dev/video0:/dev/video0 \
   "${image}" bash -lc \
   'c++ -std=c++17 tools/opencv_native_viewer.cpp -o /tmp/opencv_native_viewer \
-    $(pkg-config --cflags --libs opencv4) && exec /tmp/opencv_native_viewer /dev/video0'
+    -I/opt/opencv-4.10/include/opencv4 \
+    -L/opt/opencv-4.10/lib -Wl,-rpath,/opt/opencv-4.10/lib \
+    -lopencv_highgui -lopencv_videoio -lopencv_imgcodecs -lopencv_imgproc -lopencv_core && \
+    exec /tmp/opencv_native_viewer /dev/video0'
 
 echo "RViz2 and native OpenCV windows started on ${display}."
