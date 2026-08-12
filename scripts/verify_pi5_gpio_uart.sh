@@ -5,7 +5,8 @@ echo "MODEL=$(tr -d '\0' </proc/device-tree/model 2>/dev/null || true)"
 echo "OVERLAYS:"
 sudo dtoverlay -l || true
 echo "GPIO14/15 PINMUX:"
-pinctrl get 14 15
+pinctrl get 14
+pinctrl get 15
 echo "UART NODES:"
 ls -l /dev/ttyAMA* /dev/serial* 2>/dev/null || true
 echo "CONSOLE CLAIMS:"

@@ -33,6 +33,7 @@
 - 所有部署 Shell 脚本在 Git 中记录可执行权限，克隆到树莓派后可直接运行。
 - 新增树莓派真实部署日志、失效 Humble shell 配置的备份清理脚本，以及无 Compose 插件时的
   原生 Docker 等价运行路径。
+- 修正 Debian 13 新版 `pinctrl` 的单 GPIO 参数用法，分别检查 GPIO14 与 GPIO15。
 
 ### Safety
 

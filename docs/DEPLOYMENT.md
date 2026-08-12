@@ -9,7 +9,7 @@ printf '=== OS ===\n'; cat /etc/os-release
 printf '=== ARCH/MODEL ===\n'; uname -m; tr -d '\0' </proc/device-tree/model; echo
 printf '=== SERIAL ===\n'; ls -l /dev/serial* /dev/ttyAMA* 2>/dev/null || true
 printf '=== USB SERIAL ===\n'; ls -l /dev/ttyUSB* /dev/serial/by-id/* 2>/dev/null || true; lsusb
-printf '=== GPIO14/15 ===\n'; pinctrl get 14 15 2>/dev/null || true
+printf '=== GPIO14/15 ===\n'; pinctrl get 14 2>/dev/null || true; pinctrl get 15 2>/dev/null || true
 printf '=== OVERLAY HELP ===\n'; dtoverlay -h uart0-pi5 2>/dev/null || true
 printf '=== CONSOLE ===\n'; grep -oE 'console=[^ ]+' /proc/cmdline || true
 ```
