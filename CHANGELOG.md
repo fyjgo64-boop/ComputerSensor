@@ -65,6 +65,8 @@
   RViz2 成功显示 `laser_link` 坐标系下的实时环境轮廓。
 - 新增纯 C++17 `stm32_link_cpp`、语义化 `Stm32LinkStatus` 消息、专用 launch 和启动脚本；复用
   Linux `termios/poll` 串口桥，在 `/dev/ttyAMA0` 上实现 CRC 心跳和双向链路诊断。
+- 接线调整后完成 STM32 USART3 实机双向验收：连续 PING/PONG 无丢失、无 CRC/格式错误或超时，
+  ROS 2 链路状态为 connected。
 
 ### Safety
 

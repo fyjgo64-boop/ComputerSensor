@@ -108,3 +108,6 @@
   `/linux_serial_bridge` 均运行，`/serial/tx` 为 2.00 Hz，`/stm32/link_status` 为 5.00 Hz。
 - STM32 已通过 CMSIS-DAP 烧录对应 PONG 固件，但当前状态仍为 `connected=false`、
   `pong_count=0`。软件路径已运行，硬件回传尚未验收通过；需断电核查交叉接线与共地后继续。
+- 接线调整后再次复测，无需修改代码或重新烧录：重启容器约 0.5 秒后链路建立；清零统计连续
+  收到 `12/12` 个 PING/PONG，CRC 错误、格式错误和超时均为 0，往返延迟约 3.15 ms。
+  `/stm32/link_status.connected=true`，Pi 5 GPIO14/15 与 STM32 USART3 双向通信最终验收通过。
