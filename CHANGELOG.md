@@ -47,6 +47,8 @@
   立即恢复，兼容其对可选 `AMENT_TRACE_SETUP_FILES` 变量的探测。
 - 官方 Kilted 镜像已自带系统级 rosdep sources；工作区构建以普通用户执行 Kilted 专用
   `rosdep update` 生成用户缓存，再解析依赖，遵循 ROS 2 推荐流程。
+- N10 Kilted 补丁把厂商 `input.cc` 对旧全局信号 `flag` 的循环与 `abort()` 路径替换为
+  `rclcpp::ok()`，修复链接错误并让 ROS 2 上下文负责正常退出。
 
 ### Safety
 

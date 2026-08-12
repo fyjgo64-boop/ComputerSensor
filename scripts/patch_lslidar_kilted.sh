@@ -18,20 +18,45 @@ messages_cmake="${vendor}/lslidar_msgs/CMakeLists.txt"
 
 if [[ -n "$(git -C "${vendor}" status --porcelain)" ]]; then
   mapfile -t modified < <(git -C "${vendor}" diff --name-only)
+  if [[ "${#modified[@]}" -eq 6 && \
+        "${modified[0]}" == "lslidar_driver/CMakeLists.txt" && \
+        "${modified[1]}" == "lslidar_driver/package.xml" && \
+        "${modified[2]}" == "lslidar_driver/src/input.cc" && \
+        "${modified[3]}" == "lslidar_driver/src/lslidar_driver.cc" && \
+        "${modified[4]}" == "lslidar_driver/src/lslidar_driver_node.cc" && \
+        "${modified[5]}" == "lslidar_msgs/CMakeLists.txt" ]] && \
+     grep -q 'set(CMAKE_CXX_STANDARD 17)' "${driver_cmake}" && \
+     grep -q 'set(CMAKE_CXX_STANDARD 17)' "${messages_cmake}" && \
+     ! grep -qE 'find_package\((pluginlib|rclpy) REQUIRED\)' "${driver_cmake}" && \
+     grep -q 'std::array<unsigned char, 500> packet_storage' "${vendor}/lslidar_driver/src/lslidar_driver.cc" && \
+     ! grep -q 'delete packet_bytes;' "${vendor}/lslidar_driver/src/lslidar_driver.cc" && \
+     ! grep -q 'extern volatile sig_atomic_t flag' "${vendor}/lslidar_driver/src/input.cc" && \
+     grep -q 'while (rclcpp::ok())' "${vendor}/lslidar_driver/src/input.cc" && \
+     ! grep -q 'abort();' "${vendor}/lslidar_driver/src/input.cc" && \
+     grep -q 'executor.spin_some();' "${vendor}/lslidar_driver/src/lslidar_driver_node.cc"; then
+    git -C "${vendor}" diff --check
+    echo "Audited ROS 2 Kilted compatibility edits are already present."
+    exit 0
+  fi
   if [[ "${#modified[@]}" -eq 5 && \
         "${modified[0]}" == "lslidar_driver/CMakeLists.txt" && \
         "${modified[1]}" == "lslidar_driver/package.xml" && \
         "${modified[2]}" == "lslidar_driver/src/lslidar_driver.cc" && \
         "${modified[3]}" == "lslidar_driver/src/lslidar_driver_node.cc" && \
         "${modified[4]}" == "lslidar_msgs/CMakeLists.txt" ]] && \
-     grep -q 'set(CMAKE_CXX_STANDARD 17)' "${driver_cmake}" && \
-     grep -q 'set(CMAKE_CXX_STANDARD 17)' "${messages_cmake}" && \
-     ! grep -qE 'find_package\((pluginlib|rclpy) REQUIRED\)' "${driver_cmake}" && \
      grep -q 'std::array<unsigned char, 500> packet_storage' "${vendor}/lslidar_driver/src/lslidar_driver.cc" && \
-     ! grep -q 'delete packet_bytes;' "${vendor}/lslidar_driver/src/lslidar_driver.cc" && \
      grep -q 'executor.spin_some();' "${vendor}/lslidar_driver/src/lslidar_driver_node.cc"; then
+    input_source="${vendor}/lslidar_driver/src/input.cc"
+    sed -i \
+      -e '/extern volatile sig_atomic_t flag;/d' \
+      -e 's/while (flag == 1)/while (rclcpp::ok())/g' \
+      -e '/^[[:space:]]*if (flag == 0)/,/^[[:space:]]*}/d' \
+      "${input_source}"
+    ! grep -q 'extern volatile sig_atomic_t flag' "${input_source}"
+    grep -q 'while (rclcpp::ok())' "${input_source}"
+    ! grep -q 'abort();' "${input_source}"
     git -C "${vendor}" diff --check
-    echo "Audited ROS 2 Kilted compatibility edits are already present."
+    echo "Upgraded the earlier audited patch with ROS context shutdown handling."
     exit 0
   fi
   echo "ERROR: vendor checkout contains changes outside the audited compatibility edits." >&2
@@ -70,6 +95,13 @@ sed -i \
   -e 's/rclcpp::spin_some(node);/executor.spin_some();/' \
   "${node_source}"
 
+input_source="${vendor}/lslidar_driver/src/input.cc"
+sed -i \
+  -e '/extern volatile sig_atomic_t flag;/d' \
+  -e 's/while (flag == 1)/while (rclcpp::ok())/g' \
+  -e '/^[[:space:]]*if (flag == 0)/,/^[[:space:]]*}/d' \
+  "${input_source}"
+
 sed -i \
   -e 's/cmake_minimum_required(VERSION 3.5)/cmake_minimum_required(VERSION 3.16)/' \
   -e 's/set(CMAKE_CXX_STANDARD 14)/set(CMAKE_CXX_STANDARD 17)/' \
@@ -79,6 +111,9 @@ grep -q 'set(CMAKE_CXX_STANDARD 17)' "${driver_cmake}"
 grep -q 'set(CMAKE_CXX_STANDARD 17)' "${messages_cmake}"
 grep -q 'std::array<unsigned char, 500> packet_storage' "${driver_source}"
 ! grep -q 'delete packet_bytes;' "${driver_source}"
+! grep -q 'extern volatile sig_atomic_t flag' "${input_source}"
+grep -q 'while (rclcpp::ok())' "${input_source}"
+! grep -q 'abort();' "${input_source}"
 grep -q 'executor.spin_some();' "${node_source}"
 git -C "${vendor}" diff --check
 echo "Applied the audited ROS 2 Kilted/C++17 compatibility edits."
