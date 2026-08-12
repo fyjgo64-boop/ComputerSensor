@@ -33,7 +33,8 @@ if [[ -n "$(git -C "${vendor}" status --porcelain)" ]]; then
      ! grep -q 'extern volatile sig_atomic_t flag' "${vendor}/lslidar_driver/src/input.cc" && \
      grep -q 'while (rclcpp::ok())' "${vendor}/lslidar_driver/src/input.cc" && \
      ! grep -q 'abort();' "${vendor}/lslidar_driver/src/input.cc" && \
-     grep -q 'rosidl_generate_interfaces(${PROJECT_NAME}' "${messages_cmake}" && \
+     grep -q 'rosidl_generate_interfaces(' "${messages_cmake}" && \
+     grep -q '^[[:space:]]*${PROJECT_NAME}$' "${messages_cmake}" && \
      grep -q 'executor.spin_some();' "${vendor}/lslidar_driver/src/lslidar_driver_node.cc"; then
     git -C "${vendor}" diff --check
     echo "Audited ROS 2 Kilted compatibility edits are already present."
@@ -69,9 +70,9 @@ if [[ -n "$(git -C "${vendor}" status --porcelain)" ]]; then
         "${modified[5]}" == "lslidar_msgs/CMakeLists.txt" ]] && \
      grep -q 'while (rclcpp::ok())' "${vendor}/lslidar_driver/src/input.cc"; then
     sed -i \
-      -e 's/rosidl_generate_interfaces(lslidar_msgs/rosidl_generate_interfaces(${PROJECT_NAME}/' \
+      -e 's/rosidl_generate_interfaces(${PROJECT_NAME}/rosidl_generate_interfaces(\\n  ${PROJECT_NAME}/' \
       "${messages_cmake}"
-    grep -q 'rosidl_generate_interfaces(${PROJECT_NAME}' "${messages_cmake}"
+    grep -q '^[[:space:]]*${PROJECT_NAME}$' "${messages_cmake}"
     git -C "${vendor}" diff --check
     echo "Upgraded the audited patch with standard interface project naming."
     exit 0
@@ -122,12 +123,12 @@ sed -i \
 sed -i \
   -e 's/cmake_minimum_required(VERSION 3.5)/cmake_minimum_required(VERSION 3.16)/' \
   -e 's/set(CMAKE_CXX_STANDARD 14)/set(CMAKE_CXX_STANDARD 17)/' \
-  -e 's/rosidl_generate_interfaces(lslidar_msgs/rosidl_generate_interfaces(${PROJECT_NAME}/' \
+  -e 's/rosidl_generate_interfaces(lslidar_msgs/rosidl_generate_interfaces(\\n  ${PROJECT_NAME}/' \
   "${messages_cmake}"
 
 grep -q 'set(CMAKE_CXX_STANDARD 17)' "${driver_cmake}"
 grep -q 'set(CMAKE_CXX_STANDARD 17)' "${messages_cmake}"
-grep -q 'rosidl_generate_interfaces(${PROJECT_NAME}' "${messages_cmake}"
+grep -q '^[[:space:]]*${PROJECT_NAME}$' "${messages_cmake}"
 grep -q 'std::array<unsigned char, 500> packet_storage' "${driver_source}"
 ! grep -q 'delete packet_bytes;' "${driver_source}"
 ! grep -q 'extern volatile sig_atomic_t flag' "${input_source}"
