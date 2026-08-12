@@ -77,6 +77,16 @@ Ubuntu Noble 源写入宿主；两项镜像替换仅发生在 Kilted Noble 容�
 `write(2)`。资源由 C++ RAII 封装，节点退出时关闭文件描述符。仅支持 Linux 标准波特率；不支持的
 任意波特率会在启动时明确报错，不静默降级。
 
+STM32 对端依据：
+
+- [STM32G474CE 官方数据表](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf)：PB10/PB11
+  的 AF7 分别为 USART3_TX 与 USART3_RX。
+- [STM32G4 HAL/LL 官方手册 UM2570](https://www.st.com/resource/en/user_manual/dm00610707.pdf)：
+  UART 驱动提供 polling、interrupt 和 DMA 模式；本工程保留既有 RX DMA + IDLE，并在主循环回复。
+- ROS 2 Kilted 的 [`std_msgs`](https://docs.ros.org/en/kilted/p/std_msgs/) 官方文档明确提示原始
+  MultiArray 不适合作为长期语义接口，因此原始字节仅用于桥接内部话题，对外发布项目专用
+  `Stm32LinkStatus`。
+
 ## 镭神 N10
 
 - [Lslidar 官方 ROS 2 驱动仓库](https://github.com/Lslidar/Lslidar_ROS2_driver)：N10 使用独立

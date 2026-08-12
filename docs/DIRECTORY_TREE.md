@@ -32,6 +32,7 @@ ComputerSensor/
 │   ├── pull_kilted_with_temporary_proxy.sh # 仅本次拉取使用 Docker 代理
 │   ├── run_docker.sh                   # 构建并启动传感器栈
 │   ├── start_lidar_rviz.sh             # 启动 N10 驱动与 /scan RViz2 画面
+│   ├── start_stm32_link.sh             # 启动 ttyAMA0 串口桥与 STM32 CRC 心跳
 │   ├── start_desktop_visualization.sh  # 启动 RViz2 与 OpenCV 原生窗口
 │   └── verify_pi5_gpio_uart.sh         # 重启后 UART 验收
 ├── tools/
@@ -45,23 +46,29 @@ ComputerSensor/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   ├── config/lslidar_n10.yaml
-    │   ├── launch/lidar.launch.xml
     │   ├── config/sensors.yaml
+    │   ├── launch/lidar.launch.xml
+    │   ├── launch/stm32_link.launch.xml
     │   └── launch/sensors.launch.xml
     ├── computer_sensor_interfaces/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── msg/
     │       ├── AprilTagDetection.msg
-    │       └── AprilTagDetectionArray.msg
+    │       ├── AprilTagDetectionArray.msg
+    │       └── Stm32LinkStatus.msg
     ├── lidar_monitor_cpp/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── src/lidar_monitor_node.cpp
-    └── linux_serial_bridge_cpp/
-        ├── CMakeLists.txt
-        ├── package.xml
-        └── src/linux_serial_bridge_node.cpp
+    ├── linux_serial_bridge_cpp/
+    │   ├── CMakeLists.txt
+    │   ├── package.xml
+    │   └── src/linux_serial_bridge_node.cpp
+    ├── stm32_link_cpp/                  # USART3 PING/PONG 与 ROS 链路状态
+    │   ├── CMakeLists.txt
+    │   ├── package.xml
+    │   └── src/stm32_link_node.cpp
     └── usb_camera_cpp/
         ├── CMakeLists.txt
         ├── package.xml

@@ -95,3 +95,16 @@
   约 0.03–0.05 秒。
 - RViz2 使用 `laser_link` 固定坐标系和 Best Effort `/scan` LaserScan 显示；树莓派桌面截图确认
   实时环境轮廓已显示。`computer-sensor-lidar` 与 `computer-sensor-rviz` 保持运行。
+
+## 2026-08-13 STM32 USART3 通信部署
+
+- 树莓派网络切换后地址由 `192.168.124.28` 变为 `10.121.155.17`，通过主机名和 SSH 主机
+  ED25519 密钥重新确认仍为 `raspberrypi/fighter`，未向未知设备同步。
+- 保留树莓派上另一任务未提交的 `LidarCluster*` 和 `lidar_target_detector_cpp` 文件；本次接口
+  CMake 合并其条目，未覆盖或删除这些改动。
+- 新增接口与 `stm32_link_cpp` 在 arm64 ROS 2 Kilted 容器完成隔离 overlay 构建；相关 ament
+  结果为 `12 tests, 0 errors, 0 failures, 1 skipped`。
+- 实机复核 `/dev/ttyAMA0`、GPIO14=`TXD0`、GPIO15=`RXD0`；ROS 节点 `/stm32_link` 与
+  `/linux_serial_bridge` 均运行，`/serial/tx` 为 2.00 Hz，`/stm32/link_status` 为 5.00 Hz。
+- STM32 已通过 CMSIS-DAP 烧录对应 PONG 固件，但当前状态仍为 `connected=false`、
+  `pong_count=0`。软件路径已运行，硬件回传尚未验收通过；需断电核查交叉接线与共地后继续。

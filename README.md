@@ -119,6 +119,19 @@ DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_lidar_rviz.sh
 该命令使用专用 `lidar.launch.xml`，不会启动摄像头、AprilTag 或 STM32 串口桥；RViz 固定坐标系为
 `laser_link`，使用 Best Effort QoS 显示 `/scan`。
 
+启动 GPIO14/15 RP1 UART0 到 STM32G474 USART3 的 ROS 2 通信：
+
+```bash
+cd ~/ComputerSensor
+./scripts/start_stm32_link.sh
+docker exec computer-sensor-stm32-link bash -lc \
+  'source /opt/ros/kilted/setup.bash; source .cache/stm32_link_install/setup.bash; \
+   ros2 topic echo /stm32/link_status'
+```
+
+`stm32_link_cpp` 每 500 ms 通过现有 `/serial/tx` 发送带 CRC 的 PING，并从 `/serial/rx` 校验
+STM32 PONG；结果发布为项目专用 `Stm32LinkStatus`，避免把无语义字节数组作为长期公共接口。
+
 厂商 `N10_V1.0` 分支只声明在 Ubuntu 20.04/ROS 2 Foxy 测试过；本项目对 Kilted 的兼容性
 必须以 Pi 上实际 `colcon build` 和 `/scan` 数据验收为准，不把源码审查等同于实机验证。
 

@@ -9,6 +9,7 @@
   <exec_depend>apriltag_detector_cpp</exec_depend>
   <exec_depend>lidar_monitor_cpp</exec_depend>
   <exec_depend>linux_serial_bridge_cpp</exec_depend>
+  <exec_depend>stm32_link_cpp</exec_depend>
   <exec_depend>lslidar_driver</exec_depend>
   <exec_depend>usb_camera_cpp</exec_depend>
   <exec_depend>launch</exec_depend>

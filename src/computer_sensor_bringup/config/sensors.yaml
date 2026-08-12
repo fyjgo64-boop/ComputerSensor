@@ -34,6 +34,14 @@ linux_serial_bridge:
     read_topic: /serial/rx
     write_topic: /serial/tx
 
+stm32_link:
+  ros__parameters:
+    rx_topic: /serial/rx
+    tx_topic: /serial/tx
+    status_topic: /stm32/link_status
+    ping_period_ms: 500
+    timeout_ms: 1500
+
 lidar_monitor:
   ros__parameters:
     scan_topic: /scan

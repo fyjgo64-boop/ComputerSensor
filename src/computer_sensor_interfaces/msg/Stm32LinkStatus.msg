@@ -1,0 +1,9 @@
+std_msgs/Header header
+bool connected
+uint16 last_sequence
+float32 round_trip_ms
+uint64 ping_count
+uint64 pong_count
+uint64 crc_error_count
+uint64 format_error_count
+uint64 timeout_count

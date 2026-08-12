@@ -63,6 +63,8 @@
   `opencv4.pc`；树莓派实机确认 RViz2 与 `/dev/video0` HighGUI 窗口同时持续运行。
 - 新增 N10 专用 ROS 2 launch、RViz2 `/scan` 配置和一键启动脚本；实机确认约 10 Hz 扫描，
   RViz2 成功显示 `laser_link` 坐标系下的实时环境轮廓。
+- 新增纯 C++17 `stm32_link_cpp`、语义化 `Stm32LinkStatus` 消息、专用 launch 和启动脚本；复用
+  Linux `termios/poll` 串口桥，在 `/dev/ttyAMA0` 上实现 CRC 心跳和双向链路诊断。
 
 ### Safety
 
