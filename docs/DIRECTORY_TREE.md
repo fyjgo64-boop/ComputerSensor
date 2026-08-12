@@ -13,12 +13,14 @@ ComputerSensor/
 ├── compose.yaml                       # Pi OS 容器运行配置
 ├── docs/
 │   ├── DEPLOYMENT.md                  # Pi 5 实机步骤与验收
+│   ├── DEPLOYMENT_LOG.md              # 树莓派真实执行记录
 │   ├── DIRECTORY_TREE.md              # 本文件
 │   └── OFFICIAL_SOURCES.md            # 官方事实依据
 ├── scripts/
 │   ├── build_workspace.sh             # rosdep/colcon build/test
 │   ├── capture_versions.sh            # 运行环境版本快照
 │   ├── configure_pi5_gpio_uart.sh      # GPIO14/15 RP1 UART0 配置
+│   ├── disable_stale_humble_shell.sh    # 清理失效的主机 Humble 自动加载
 │   ├── install_docker_debian.sh        # Docker 官方 apt 安装
 │   ├── import_lslidar_n10.sh            # 导入固定版本厂商驱动
 │   ├── inspect_lslidar_usb.sh            # 读取 N10 USB 串口身份

@@ -20,6 +20,21 @@ if [[ "$(readlink -f /dev/ttyAMA0)" == "$(readlink -f /dev/lslidar_n10)" ]]; the
   echo "ERROR: STM32 UART and N10 unexpectedly resolve to the same device." >&2
   exit 4
 fi
-docker compose build
-docker compose run --rm computer-sensor bash -lc \
-  './scripts/build_workspace.sh && source install/setup.bash && ros2 launch computer_sensor_bringup sensors.launch.xml'
+run_command='./scripts/build_workspace.sh && source install/setup.bash && ros2 launch computer_sensor_bringup sensors.launch.xml'
+if docker compose version >/dev/null 2>&1; then
+  docker compose build
+  docker compose run --rm computer-sensor bash -lc "${run_command}"
+else
+  echo "Docker Compose plugin not found; using equivalent native Docker commands."
+  docker build --build-arg OPENCV_VERSION=4.10.0 \
+    --tag computer-sensor:kilted-opencv-4.10 .
+  docker run --rm --network host --ipc host --privileged \
+    --user "${LOCAL_UID}:${LOCAL_GID}" \
+    --group-add "${SERIAL_GID}" --group-add "${LIDAR_GID}" --group-add "${VIDEO_GID}" \
+    --device /dev/ttyAMA0:/dev/ttyAMA0 \
+    --device /dev/lslidar_n10:/dev/lslidar_n10 \
+    --env "ROS_DOMAIN_ID=${ROS_DOMAIN_ID:-0}" --env HOME=/tmp/computersensor-home \
+    --volume "${workspace}:/workspaces/ComputerSensor" \
+    --workdir /workspaces/ComputerSensor \
+    computer-sensor:kilted-opencv-4.10 bash -lc "${run_command}"
+fi
