@@ -56,7 +56,7 @@ ComputerSensor/
     │   └── msg/
     │       ├── AprilTagDetection.msg
     │       ├── AprilTagDetectionArray.msg
-    │       └── Stm32LinkStatus.msg
+    │       └── TargetInfo.msg
     ├── lidar_monitor_cpp/
     │   ├── CMakeLists.txt
     │   ├── package.xml
@@ -65,10 +65,14 @@ ComputerSensor/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── src/linux_serial_bridge_node.cpp
-    ├── stm32_link_cpp/                  # USART3 PING/PONG 与 ROS 链路状态
+    ├── stm32_link_cpp/                  # TARGET_INFO 模拟、编码与测试
     │   ├── CMakeLists.txt
     │   ├── package.xml
-    │   └── src/stm32_link_node.cpp
+    │   ├── include/stm32_link_cpp/target_info_protocol.hpp
+    │   ├── src/stm32_target_encoder_node.cpp
+    │   ├── src/target_info_protocol.cpp
+    │   ├── src/target_info_simulator_node.cpp
+    │   └── test/test_target_info_protocol.cpp
     └── usb_camera_cpp/
         ├── CMakeLists.txt
         ├── package.xml

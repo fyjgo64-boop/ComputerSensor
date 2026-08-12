@@ -111,3 +111,18 @@
 - 接线调整后再次复测，无需修改代码或重新烧录：重启容器约 0.5 秒后链路建立；清零统计连续
   收到 `12/12` 个 PING/PONG，CRC 错误、格式错误和超时均为 0，往返延迟约 3.15 ms。
   `/stm32/link_status.connected=true`，Pi 5 GPIO14/15 与 STM32 USART3 双向通信最终验收通过。
+
+## 2026-08-13 `TARGET_INFO` 模拟与实机验收
+
+- 用单向 12 字节 `TARGET_INFO` 取代临时 PING/PONG；树莓派仅发送，STM32 仅接收。
+- ROS 2 拆分为 `target_info_simulator`、`stm32_target_encoder`、`linux_serial_bridge` 三个 C++
+  节点；当前模拟对手位于 `-32°`、`780 mm`，置信度 94，全部有效且稳定。
+- arm64 Kilted 隔离构建成功；协议固定向量与全部 lint 结果为
+  `31 tests, 0 errors, 0 failures, 5 skipped`。
+- `/serial/tx` 实测平均 `49.995 Hz`；抽样帧为
+  `A5 5A 10 B5 01 E0 FF 0C 03 5E 0F B3`（序号与 CRC 随帧变化）。
+- STM32 使用 MDK 5.40 / ARMCC 5.06u7 隔离构建为 `0 Error(s), 0 Warning(s)`；CMSIS-DAP
+  下载结果 `Erase Done / Programming Done / Verify OK`。
+- CMSIS-DAP 在首个合法帧后读取 `s_pi_target_state`：四个有效/稳定布尔量均为 1，target=1，
+  bearing=`0xFFE0` (-32)，distance=`0x030C` (780)，confidence=`0x5E` (94)，
+  `valid_frame_count=1`，CRC、格式及序号间隙计数均为 0。实线接收验收通过。

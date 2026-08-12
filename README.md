@@ -126,11 +126,12 @@ cd ~/ComputerSensor
 ./scripts/start_stm32_link.sh
 docker exec computer-sensor-stm32-link bash -lc \
   'source /opt/ros/kilted/setup.bash; source .cache/stm32_link_install/setup.bash; \
-   ros2 topic echo /stm32/link_status'
+   ros2 topic echo /perception/target_info --once; ros2 topic hz /serial/tx'
 ```
 
-`stm32_link_cpp` 每 500 ms 通过现有 `/serial/tx` 发送带 CRC 的 PING，并从 `/serial/rx` 校验
-STM32 PONG；结果发布为项目专用 `Stm32LinkStatus`，避免把无语义字节数组作为长期公共接口。
+当前模拟节点按 50 Hz 发布 `TargetInfo`，编码器生成唯一的 12 字节 `TARGET_INFO` 并交给 Linux
+串口桥。正式接入时只替换 `/perception/target_info` 发布者，STM32 协议不变。详见
+[`docs/TARGET_INFO_PROTOCOL.md`](docs/TARGET_INFO_PROTOCOL.md)。
 
 厂商 `N10_V1.0` 分支只声明在 Ubuntu 20.04/ROS 2 Foxy 测试过；本项目对 Kilted 的兼容性
 必须以 Pi 上实际 `colcon build` 和 `/scan` 数据验收为准，不把源码审查等同于实机验证。

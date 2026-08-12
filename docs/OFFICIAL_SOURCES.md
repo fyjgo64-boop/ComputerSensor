@@ -82,10 +82,11 @@ STM32 对端依据：
 - [STM32G474CE 官方数据表](https://www.st.com/resource/en/datasheet/stm32g474ce.pdf)：PB10/PB11
   的 AF7 分别为 USART3_TX 与 USART3_RX。
 - [STM32G4 HAL/LL 官方手册 UM2570](https://www.st.com/resource/en/user_manual/dm00610707.pdf)：
-  UART 驱动提供 polling、interrupt 和 DMA 模式；本工程保留既有 RX DMA + IDLE，并在主循环回复。
+  UART 驱动提供 polling、interrupt 和 DMA 模式；本工程保留既有 RX DMA + IDLE 接收。
 - ROS 2 Kilted 的 [`std_msgs`](https://docs.ros.org/en/kilted/p/std_msgs/) 官方文档明确提示原始
   MultiArray 不适合作为长期语义接口，因此原始字节仅用于桥接内部话题，对外发布项目专用
-  `Stm32LinkStatus`。
+  `TargetInfo`。CRC-8/SMBUS 参数是本项目协议定义，并非硬件厂商协议；精确参数和固定测试向量
+  记录在 `TARGET_INFO_PROTOCOL.md`。
 
 ## 镭神 N10
 

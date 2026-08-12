@@ -2,14 +2,20 @@
 <launch>
   <arg name="params_file"
        default="$(find-pkg-share computer_sensor_bringup)/config/sensors.yaml"/>
+  <arg name="use_simulator" default="true"/>
 
   <node pkg="linux_serial_bridge_cpp" exec="linux_serial_bridge_node"
         name="linux_serial_bridge" output="screen">
     <param from="$(var params_file)"/>
   </node>
 
-  <node pkg="stm32_link_cpp" exec="stm32_link_node"
-        name="stm32_link" output="screen">
+  <node pkg="stm32_link_cpp" exec="stm32_target_encoder_node"
+        name="stm32_target_encoder" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+
+  <node pkg="stm32_link_cpp" exec="target_info_simulator_node"
+        name="target_info_simulator" output="screen" if="$(var use_simulator)">
     <param from="$(var params_file)"/>
   </node>
 </launch>

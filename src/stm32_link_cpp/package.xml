@@ -1,8 +1,8 @@
 <?xml version="1.0"?>
 <package format="3">
   <name>stm32_link_cpp</name>
-  <version>0.1.0</version>
-  <description>CRC-checked heartbeat protocol for the Raspberry Pi 5 to STM32 USART3 link.</description>
+  <version>0.2.0</version>
+  <description>ROS 2 TARGET_INFO simulator and encoder for the Raspberry Pi 5 to STM32 link.</description>
   <maintainer email="maintainer@example.com">ComputerSensor Maintainer</maintainer>
   <license>Apache-2.0</license>
   <buildtool_depend>ament_cmake</buildtool_depend>
@@ -10,6 +10,7 @@
   <depend>rclcpp</depend>
   <depend>std_msgs</depend>
   <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_cmake_gtest</test_depend>
   <test_depend>ament_lint_common</test_depend>
   <export><build_type>ament_cmake</build_type></export>
 </package>

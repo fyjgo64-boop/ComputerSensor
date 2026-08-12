@@ -67,6 +67,12 @@
   Linux `termios/poll` 串口桥，在 `/dev/ttyAMA0` 上实现 CRC 心跳和双向链路诊断。
 - 接线调整后完成 STM32 USART3 实机双向验收：连续 PING/PONG 无丢失、无 CRC/格式错误或超时，
   ROS 2 链路状态为 connected。
+- 将临时 PING/PONG 链路替换为唯一的 12 字节单向 `TARGET_INFO` 比赛帧；新增 CRC-8/SMBUS、
+  小端方向/距离编码、8 位序号、目标枚举和有效位定义。
+- 新增语义化 `TargetInfo.msg`、50 Hz C++ 模拟发布器和独立 C++ 串口协议编码器；以后真实
+  摄像头/雷达融合节点可直接接管 `/perception/target_info`，无需改串口层。
+- 新增协议固定向量单元测试和 `TARGET_INFO_PROTOCOL.md`；树莓派 Kilted 全部相关测试通过，
+  CMSIS-DAP 实机读取确认 STM32 正确解析目标、方位、距离、置信度且 CRC/格式错误为 0。
 
 ### Safety
 

@@ -5,7 +5,8 @@
   <arg name="use_lidar_driver" default="true"/>
   <arg name="use_camera" default="true"/>
   <arg name="use_serial_bridge" default="true"/>
-  <arg name="use_stm32_link" default="true"/>
+  <arg name="use_stm32_target_encoder" default="true"/>
+  <arg name="use_target_simulator" default="false"/>
   <arg name="use_lidar_monitor" default="true"/>
 
   <node if="$(var use_camera)" pkg="usb_camera_cpp" exec="usb_camera_node"
@@ -23,8 +24,13 @@
     <param from="$(var params_file)"/>
   </node>
 
-  <node if="$(var use_stm32_link)" pkg="stm32_link_cpp"
-        exec="stm32_link_node" name="stm32_link" output="screen">
+  <node if="$(var use_stm32_target_encoder)" pkg="stm32_link_cpp"
+        exec="stm32_target_encoder_node" name="stm32_target_encoder" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+
+  <node if="$(var use_target_simulator)" pkg="stm32_link_cpp"
+        exec="target_info_simulator_node" name="target_info_simulator" output="screen">
     <param from="$(var params_file)"/>
   </node>
 

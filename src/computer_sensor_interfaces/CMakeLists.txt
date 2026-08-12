@@ -9,7 +9,7 @@ find_package(std_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/AprilTagDetection.msg"
   "msg/AprilTagDetectionArray.msg"
-  "msg/Stm32LinkStatus.msg"
+  "msg/TargetInfo.msg"
   DEPENDENCIES geometry_msgs std_msgs
 )
 
