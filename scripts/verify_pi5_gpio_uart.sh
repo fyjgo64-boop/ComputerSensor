@@ -14,7 +14,7 @@ grep -oE 'console=[^ ]+' /proc/cmdline || true
 echo "EEPROM BOOT UART:"
 rpi-eeprom-config 2>/dev/null | grep '^BOOT_UART=' || true
 echo "TTY USERS:"
-sudo fuser -v /dev/ttyAMA0 2>/dev/null || true
+fuser -v /dev/ttyAMA0 2>/dev/null || true
 
 if [[ ! -c /dev/ttyAMA0 ]]; then
   echo "ERROR: /dev/ttyAMA0 is absent; uart0-pi5 did not bind as expected." >&2

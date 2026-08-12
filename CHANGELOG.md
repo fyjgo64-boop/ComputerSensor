@@ -35,6 +35,8 @@
   原生 Docker 等价运行路径。
 - 修正 Debian 13 新版 `pinctrl` 的单 GPIO 参数用法，分别检查 GPIO14 与 GPIO15。
 - 修正预检中可选字符设备不存在时在 `set -e` 下错误返回失败的问题。
+- N10 设备发现扩展为同时支持 `ttyACM`/`ttyUSB`，优先使用实机序列号对应的
+  `/dev/serial/by-id`，再映射为容器内固定 `/dev/lslidar_n10`。
 
 ### Safety
 

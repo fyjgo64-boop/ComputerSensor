@@ -2,7 +2,7 @@
 set -euo pipefail
 
 found=0
-for device in /dev/ttyUSB*; do
+for device in /dev/ttyUSB* /dev/ttyACM*; do
   [[ -c "${device}" ]] || continue
   found=1
   echo "DEVICE=${device}"
@@ -12,6 +12,6 @@ for device in /dev/ttyUSB*; do
 done
 
 if [[ "${found}" -eq 0 ]]; then
-  echo "ERROR: no /dev/ttyUSB* device found. Connect and power the N10 via USB-A." >&2
+  echo "ERROR: no /dev/ttyUSB* or /dev/ttyACM* device found. Connect and power the N10 via USB-A." >&2
   exit 1
 fi

@@ -9,9 +9,9 @@ fi
 if [[ "$#" -eq 1 ]]; then
   device="$1"
 else
-  mapfile -t candidates < <(find /dev -maxdepth 1 -type c -name 'ttyUSB*' -print | sort)
+  mapfile -t candidates < <(find /dev -maxdepth 1 -type c \( -name 'ttyUSB*' -o -name 'ttyACM*' \) -print | sort)
   if [[ "${#candidates[@]}" -ne 1 ]]; then
-    echo "ERROR: expected exactly one ttyUSB device; pass the N10 device explicitly." >&2
+    echo "ERROR: expected exactly one USB serial device; pass the N10 device explicitly." >&2
     printf 'candidate: %s\n' "${candidates[@]:-none}" >&2
     exit 1
   fi

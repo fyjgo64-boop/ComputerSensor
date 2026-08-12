@@ -15,3 +15,13 @@
 - N10：审计时 `lsusb` 无雷达/USB 转串口，且无 `/dev/ttyUSB*`；尚不能建立真实 udev 规则。
 - SSH：服务端 ED25519 指纹已核对为
   `SHA256:x0hB664cynICCzLYXQKGQvnAr6zCb/q0lEbi6lDoL3M`；使用本任务专用公钥认证。
+
+## 2026-08-12 主机配置与重启验收
+
+- 已备份并注释 `~/.bashrc` 中失效的 Humble 自动加载；未删除 `/opt/ros/humble`。
+- 已备份启动文件并加入 `dtoverlay=uart0-pi5`。重启后 GPIO14=`TXD0`、GPIO15=`RXD0`，
+  `/dev/ttyAMA0` 存在且属于 `dialout`；调试控制台仍在独立 `/dev/ttyAMA10`。
+- EEPROM 报告 `BOOT_UART=1`，可能在 Linux 启动前向 GPIO14/15 输出调试内容；未擅自修改。
+- N10 实测 USB 身份：VID:PID `1a86:55d4`，序列号 `5A6C071036`，内核 `cdc_acm`，
+  `/dev/ttyACM0`；稳定路径为
+  `/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A6C071036-if00`。

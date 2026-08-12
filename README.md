@@ -11,7 +11,8 @@ TAG36H11、STM32 Linux POSIX 串口和镭神 N10 USB 雷达。所有项目节点
 - `linux_serial_bridge_cpp`：Linux `termios` + `poll` 双向串口桥，只连接 STM32，默认使用
   Pi 5 RP1 UART0 `/dev/ttyAMA0`（GPIO14 TX、GPIO15 RX）。
 - `Lslidar_ROS2_driver`：通过 `lslidar_n10.repos` 固定厂商 `N10_V1.0` 的完整提交，在 Pi
-  上导入后做可重复的 Kilted/C++17 构建兼容调整；N10 走 USB-A，使用 `/dev/lslidar_n10`。
+  上导入后做可重复的 Kilted/C++17 构建兼容调整；N10 走 USB-A，宿主使用稳定
+  `/dev/serial/by-id` 路径，容器内统一映射为 `/dev/lslidar_n10`。
 - `lidar_monitor_cpp`：订阅标准 `sensor_msgs/LaserScan`，检查数据新鲜度、有效射线数和最近距离。
 - `computer_sensor_interfaces`：项目消息接口。
 - `computer_sensor_bringup`：统一 XML launch 和 YAML 参数。
@@ -44,13 +45,12 @@ cd ~/ComputerSensor
 ./scripts/verify_pi5_gpio_uart.sh
 ```
 
-N10 接入 USB-A 后识别并安装稳定别名：
+N10 接入 USB-A 后识别稳定路径；若设备没有 `by-id` 才安装自定义别名：
 
 ```bash
 ./scripts/inspect_lslidar_usb.sh
-# 只有一个 ttyUSB 时可不带参数；否则明确传入 N10，例如 /dev/ttyUSB1。
-./scripts/install_lslidar_udev_rule.sh /dev/ttyUSB0
-ls -l /dev/lslidar_n10
+# 本机实测为 ttyACM0，自带 by-id，因此无需自定义 udev 规则。
+ls -l /dev/serial/by-id/
 ```
 
 ## Raspberry Pi OS 64 位安装（官方推荐的容器路线）

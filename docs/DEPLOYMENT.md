@@ -50,13 +50,17 @@ cd ~/ComputerSensor
 
 ```bash
 ./scripts/inspect_lslidar_usb.sh
-./scripts/install_lslidar_udev_rule.sh /dev/ttyUSB0
-readlink -f /dev/lslidar_n10
+ls -l /dev/serial/by-id/
+# 仅当没有 by-id 时：./scripts/install_lslidar_udev_rule.sh /dev/ttyACM0
 ```
 
-若存在多个 `/dev/ttyUSB*`，必须结合 `ID_VENDOR_ID`、`ID_MODEL_ID`、序列号以及插拔前后变化，
+若存在多个 USB 串口，必须结合 `ID_VENDOR_ID`、`ID_MODEL_ID`、序列号以及插拔前后变化，
 明确把 N10 的设备路径传给安装脚本。脚本不会猜测。规则安装后重新插拔 N10，验收别名存在。
 GPIO14/15 的 `/dev/ttyAMA0` 始终留给 STM32。
+
+本机实测 N10 为 `1a86:55d4`、`cdc_acm` 驱动、`/dev/ttyACM0`，稳定路径为
+`/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A6C071036-if00`。启动脚本将其映射为容器内
+`/dev/lslidar_n10`，不依赖 `ttyACM0` 编号。
 
 ## 5. 安装和构建
 
