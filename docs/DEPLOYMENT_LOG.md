@@ -49,3 +49,6 @@
   `ROS_DISTRO=kilted`、OpenCV 配置版本 `4.10.0`、`libopencv_videoio.so` 存在。
 - 首次工作区构建在加载 ROS `setup.bash` 时因脚本过早启用 nounset 退出；未进入源码构建。
   已把 nounset 限定为加载环境后再启用，继续验收。
+- 第二次构建已从厂商仓库检出固定提交 `bef9d813d108c4dde2523b9d20f76e4936016ee0` 并成功
+  应用审计补丁，随后发现镜像缺少一次性 `rosdep init`；已把 root 初始化加入镜像层，用户态
+  索引更新加入标准工作区构建流程。

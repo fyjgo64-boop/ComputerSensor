@@ -35,5 +35,7 @@ ENV OpenCV_DIR=/opt/opencv-4.10/lib/cmake/opencv4
 ENV LD_LIBRARY_PATH=/opt/opencv-4.10/lib:${LD_LIBRARY_PATH}
 ENV CMAKE_PREFIX_PATH=/opt/opencv-4.10:${CMAKE_PREFIX_PATH}
 
+RUN rosdep init
+
 WORKDIR /workspaces/ComputerSensor
 CMD ["bash"]

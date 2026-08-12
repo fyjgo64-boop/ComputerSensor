@@ -13,6 +13,7 @@ fi
 
 cd "${workspace}"
 "${workspace}/scripts/import_lslidar_n10.sh"
+rosdep update --rosdistro kilted
 rosdep install --from-paths src --ignore-src --rosdistro kilted -y \
   --skip-keys libopencv-dev
 colcon build --symlink-install --event-handlers console_direct+ \
