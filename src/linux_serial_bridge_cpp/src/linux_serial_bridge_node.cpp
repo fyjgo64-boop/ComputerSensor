@@ -1,4 +1,12 @@
+// Copyright 2026 ComputerSensor contributors
+// Licensed under the Apache License, Version 2.0
+
 #include <cerrno>
+#include <fcntl.h>
+#include <poll.h>
+#include <termios.h>
+#include <unistd.h>
+
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -6,11 +14,6 @@
 #include <stdexcept>
 #include <string>
 #include <vector>
-
-#include <fcntl.h>
-#include <poll.h>
-#include <termios.h>
-#include <unistd.h>
 
 #include <rclcpp/rclcpp.hpp>
 #include <std_msgs/msg/u_int8_multi_array.hpp>
@@ -21,11 +24,13 @@ namespace linux_serial_bridge_cpp
 class FileDescriptor final
 {
 public:
-  explicit FileDescriptor(int fd = -1) : fd_(fd) {}
+  explicit FileDescriptor(int fd = -1)
+  : fd_(fd) {}
   ~FileDescriptor() {reset();}
   FileDescriptor(const FileDescriptor &) = delete;
   FileDescriptor & operator=(const FileDescriptor &) = delete;
-  FileDescriptor(FileDescriptor && other) noexcept : fd_(other.fd_) {other.fd_ = -1;}
+  FileDescriptor(FileDescriptor && other) noexcept
+  : fd_(other.fd_) {other.fd_ = -1;}
   FileDescriptor & operator=(FileDescriptor && other) noexcept
   {
     if (this != &other) {
@@ -72,7 +77,8 @@ speed_t baud_to_termios(int baud)
 class LinuxSerialBridgeNode final : public rclcpp::Node
 {
 public:
-  LinuxSerialBridgeNode() : Node("linux_serial_bridge")
+  LinuxSerialBridgeNode()
+  : Node("linux_serial_bridge")
   {
     device_ = declare_parameter<std::string>("device", "/dev/ttyAMA0");
     baud_rate_ = declare_parameter<int>("baud_rate", 115200);
@@ -86,11 +92,13 @@ public:
     poll_period_ms_ = declare_parameter<int>("poll_period_ms", 2);
 
     if (read_chunk_size_ < 1 || read_chunk_size_ > 1048576 || poll_period_ms_ < 1) {
-      throw std::invalid_argument("read_chunk_size and poll_period_ms must be positive and bounded");
+      throw std::invalid_argument(
+              "read_chunk_size and poll_period_ms must be positive and bounded");
     }
     open_and_configure();
 
-    rx_pub_ = create_publisher<std_msgs::msg::UInt8MultiArray>(read_topic_, rclcpp::SensorDataQoS());
+    rx_pub_ = create_publisher<std_msgs::msg::UInt8MultiArray>(
+      read_topic_, rclcpp::SensorDataQoS());
     tx_sub_ = create_subscription<std_msgs::msg::UInt8MultiArray>(
       write_topic_, 10,
       [this](const std_msgs::msg::UInt8MultiArray::ConstSharedPtr msg) {write_bytes(msg->data);});
@@ -99,7 +107,8 @@ public:
 
     RCLCPP_INFO(
       get_logger(), "Opened %s at %d baud (%d%s%d), rx=%s tx=%s", device_.c_str(),
-      baud_rate_, data_bits_, parity_.c_str(), stop_bits_, read_topic_.c_str(), write_topic_.c_str());
+      baud_rate_, data_bits_, parity_.c_str(), stop_bits_, read_topic_.c_str(),
+      write_topic_.c_str());
   }
 
 private:

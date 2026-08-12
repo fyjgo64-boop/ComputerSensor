@@ -49,6 +49,8 @@
   `rosdep update` 生成用户缓存，再解析依赖，遵循 ROS 2 推荐流程。
 - N10 Kilted 补丁把厂商 `input.cc` 对旧全局信号 `flag` 的循环与 `abort()` 路径替换为
   `rclcpp::ok()`，修复链接错误并让 ROS 2 上下文负责正常退出。
+- 自有三个 C++ 节点补充 Apache-2.0 版权头并按 ament uncrustify/cpplint 修正格式；厂商消息
+  包的 `rosidl_generate_interfaces` 改用标准 `${PROJECT_NAME}`，纳入固定版本补丁。
 
 ### Safety
 

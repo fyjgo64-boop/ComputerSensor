@@ -16,7 +16,8 @@ namespace lidar_monitor_cpp
 class LidarMonitorNode final : public rclcpp::Node
 {
 public:
-  LidarMonitorNode() : Node("lidar_monitor")
+  LidarMonitorNode()
+  : Node("lidar_monitor")
   {
     scan_topic_ = declare_parameter<std::string>("scan_topic", "/scan");
     stale_timeout_ = declare_parameter<double>("stale_timeout", 1.0);
@@ -28,7 +29,8 @@ public:
       scan_topic_, rclcpp::SensorDataQoS(),
       std::bind(&LidarMonitorNode::scan_callback, this, std::placeholders::_1));
     timer_ = create_wall_timer(
-      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(log_period_)),
+      std::chrono::duration_cast<std::chrono::milliseconds>(std::chrono::duration<double>(
+        log_period_)),
       std::bind(&LidarMonitorNode::report, this));
   }
 
@@ -91,3 +93,5 @@ int main(int argc, char ** argv)
   rclcpp::shutdown();
   return 0;
 }
+// Copyright 2026 ComputerSensor contributors
+// Licensed under the Apache License, Version 2.0

@@ -98,7 +98,8 @@ private:
       q.x = (rotation.at<double>(2, 1) - rotation.at<double>(1, 2)) / s;
       q.y = (rotation.at<double>(0, 2) - rotation.at<double>(2, 0)) / s;
       q.z = (rotation.at<double>(1, 0) - rotation.at<double>(0, 1)) / s;
-    } else if (rotation.at<double>(0, 0) > rotation.at<double>(1, 1) &&
+    } else if (
+      rotation.at<double>(0, 0) > rotation.at<double>(1, 1) &&
       rotation.at<double>(0, 0) > rotation.at<double>(2, 2))
     {
       const double s = std::sqrt(1.0 + rotation.at<double>(0, 0) -
@@ -134,7 +135,9 @@ private:
   void image_callback(const sensor_msgs::msg::Image::ConstSharedPtr msg)
   {
     const std::size_t expected_bytes = static_cast<std::size_t>(msg->step) * msg->height;
-    if (msg->height == 0 || msg->width == 0 || msg->step == 0 || msg->data.size() < expected_bytes) {
+    if (msg->height == 0 || msg->width == 0 || msg->step == 0 ||
+      msg->data.size() < expected_bytes)
+    {
       RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 2000, "Malformed or empty image message");
       return;
     }
@@ -277,3 +280,5 @@ int main(int argc, char ** argv)
   rclcpp::shutdown();
   return 0;
 }
+// Copyright 2026 ComputerSensor contributors
+// Licensed under the Apache License, Version 2.0
