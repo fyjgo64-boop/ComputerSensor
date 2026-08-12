@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<launch>
+  <arg name="params_file" default="$(find-pkg-share computer_sensor_bringup)/config/sensors.yaml"/>
+  <arg name="use_serial_bridge" default="true"/>
+  <arg name="use_lidar_monitor" default="true"/>
+
+  <node pkg="apriltag_detector_cpp" exec="apriltag_detector_node"
+        name="apriltag_detector" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+
+  <node if="$(var use_serial_bridge)" pkg="linux_serial_bridge_cpp"
+        exec="linux_serial_bridge_node" name="linux_serial_bridge" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+
+  <node if="$(var use_lidar_monitor)" pkg="lidar_monitor_cpp"
+        exec="lidar_monitor_node" name="lidar_monitor" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+</launch>

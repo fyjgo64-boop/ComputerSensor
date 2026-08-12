@@ -1,0 +1,22 @@
+services:
+  computer-sensor:
+    build:
+      context: .
+      args:
+        OPENCV_VERSION: 4.10.0
+    image: computer-sensor:kilted-opencv-4.10
+    network_mode: host
+    ipc: host
+    privileged: true
+    user: "${LOCAL_UID:-1000}:${LOCAL_GID:-1000}"
+    group_add:
+      - "${SERIAL_GID:-20}"
+      - "${VIDEO_GID:-44}"
+    volumes:
+      - .:/workspaces/ComputerSensor
+    environment:
+      ROS_DOMAIN_ID: ${ROS_DOMAIN_ID:-0}
+      HOME: /tmp/computersensor-home
+    working_dir: /workspaces/ComputerSensor
+    stdin_open: true
+    tty: true

@@ -1,0 +1,279 @@
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <functional>
+#include <limits>
+#include <memory>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
+#include <geometry_msgs/msg/point32.hpp>
+#include <opencv2/calib3d.hpp>
+#include <opencv2/core.hpp>
+#include <opencv2/imgproc.hpp>
+#include <opencv2/objdetect/aruco_detector.hpp>
+#include <opencv2/objdetect/aruco_dictionary.hpp>
+#include <rclcpp/rclcpp.hpp>
+#include <sensor_msgs/image_encodings.hpp>
+#include <sensor_msgs/msg/camera_info.hpp>
+#include <sensor_msgs/msg/image.hpp>
+
+#include "computer_sensor_interfaces/msg/april_tag_detection.hpp"
+#include "computer_sensor_interfaces/msg/april_tag_detection_array.hpp"
+
+namespace apriltag_detector_cpp
+{
+
+class AprilTagDetectorNode final : public rclcpp::Node
+{
+public:
+  AprilTagDetectorNode()
+  : Node("apriltag_detector"),
+    dictionary_(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_APRILTAG_36h11)),
+    detector_(dictionary_, make_detector_parameters())
+  {
+    tag_size_ = declare_parameter<double>("tag_size", 0.10);
+    image_topic_ = declare_parameter<std::string>("image_topic", "/camera/image_raw");
+    camera_info_topic_ =
+      declare_parameter<std::string>("camera_info_topic", "/camera/camera_info");
+    detections_topic_ = declare_parameter<std::string>("detections_topic", "detections");
+    annotated_topic_ = declare_parameter<std::string>("annotated_topic", "image_annotated");
+    publish_annotated_ = declare_parameter<bool>("publish_annotated", true);
+
+    if (!(tag_size_ > 0.0) || !std::isfinite(tag_size_)) {
+      throw std::invalid_argument("tag_size must be a finite value greater than zero");
+    }
+
+    const auto qos = rclcpp::SensorDataQoS();
+    detection_pub_ = create_publisher<DetectionArray>(detections_topic_, 10);
+    annotated_pub_ = create_publisher<sensor_msgs::msg::Image>(annotated_topic_, qos);
+    camera_info_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
+      camera_info_topic_, qos,
+      std::bind(&AprilTagDetectorNode::camera_info_callback, this, std::placeholders::_1));
+    image_sub_ = create_subscription<sensor_msgs::msg::Image>(
+      image_topic_, qos,
+      std::bind(&AprilTagDetectorNode::image_callback, this, std::placeholders::_1));
+
+    RCLCPP_INFO(
+      get_logger(), "OpenCV %s; dictionary=TAG36H11; tag_size=%.4f m",
+      CV_VERSION, tag_size_);
+  }
+
+private:
+  using Detection = computer_sensor_interfaces::msg::AprilTagDetection;
+  using DetectionArray = computer_sensor_interfaces::msg::AprilTagDetectionArray;
+
+  static cv::aruco::DetectorParameters make_detector_parameters()
+  {
+    cv::aruco::DetectorParameters params;
+    params.cornerRefinementMethod = cv::aruco::CORNER_REFINE_APRILTAG;
+    return params;
+  }
+
+  void camera_info_callback(const sensor_msgs::msg::CameraInfo::SharedPtr msg)
+  {
+    if (msg->k[0] <= 0.0 || msg->k[4] <= 0.0) {
+      RCLCPP_WARN_THROTTLE(
+        get_logger(), *get_clock(), 5000, "Ignoring invalid CameraInfo intrinsics");
+      return;
+    }
+    camera_matrix_ = (cv::Mat_<double>(3, 3) <<
+      msg->k[0], msg->k[1], msg->k[2],
+      msg->k[3], msg->k[4], msg->k[5],
+      msg->k[6], msg->k[7], msg->k[8]);
+    distortion_ = cv::Mat(msg->d, true).reshape(1, 1);
+    camera_frame_ = msg->header.frame_id;
+    have_calibration_ = true;
+  }
+
+  static geometry_msgs::msg::Quaternion rotation_to_quaternion(const cv::Mat & rotation)
+  {
+    const double trace = rotation.at<double>(0, 0) + rotation.at<double>(1, 1) +
+      rotation.at<double>(2, 2);
+    geometry_msgs::msg::Quaternion q;
+    if (trace > 0.0) {
+      const double s = std::sqrt(trace + 1.0) * 2.0;
+      q.w = 0.25 * s;
+      q.x = (rotation.at<double>(2, 1) - rotation.at<double>(1, 2)) / s;
+      q.y = (rotation.at<double>(0, 2) - rotation.at<double>(2, 0)) / s;
+      q.z = (rotation.at<double>(1, 0) - rotation.at<double>(0, 1)) / s;
+    } else if (rotation.at<double>(0, 0) > rotation.at<double>(1, 1) &&
+      rotation.at<double>(0, 0) > rotation.at<double>(2, 2))
+    {
+      const double s = std::sqrt(1.0 + rotation.at<double>(0, 0) -
+        rotation.at<double>(1, 1) - rotation.at<double>(2, 2)) * 2.0;
+      q.w = (rotation.at<double>(2, 1) - rotation.at<double>(1, 2)) / s;
+      q.x = 0.25 * s;
+      q.y = (rotation.at<double>(0, 1) + rotation.at<double>(1, 0)) / s;
+      q.z = (rotation.at<double>(0, 2) + rotation.at<double>(2, 0)) / s;
+    } else if (rotation.at<double>(1, 1) > rotation.at<double>(2, 2)) {
+      const double s = std::sqrt(1.0 + rotation.at<double>(1, 1) -
+        rotation.at<double>(0, 0) - rotation.at<double>(2, 2)) * 2.0;
+      q.w = (rotation.at<double>(0, 2) - rotation.at<double>(2, 0)) / s;
+      q.x = (rotation.at<double>(0, 1) + rotation.at<double>(1, 0)) / s;
+      q.y = 0.25 * s;
+      q.z = (rotation.at<double>(1, 2) + rotation.at<double>(2, 1)) / s;
+    } else {
+      const double s = std::sqrt(1.0 + rotation.at<double>(2, 2) -
+        rotation.at<double>(0, 0) - rotation.at<double>(1, 1)) * 2.0;
+      q.w = (rotation.at<double>(1, 0) - rotation.at<double>(0, 1)) / s;
+      q.x = (rotation.at<double>(0, 2) + rotation.at<double>(2, 0)) / s;
+      q.y = (rotation.at<double>(1, 2) + rotation.at<double>(2, 1)) / s;
+      q.z = 0.25 * s;
+    }
+    return q;
+  }
+
+  std::vector<cv::Point3f> object_points() const
+  {
+    const float h = static_cast<float>(tag_size_ * 0.5);
+    return {{-h, h, 0.0F}, {h, h, 0.0F}, {h, -h, 0.0F}, {-h, -h, 0.0F}};
+  }
+
+  void image_callback(const sensor_msgs::msg::Image::ConstSharedPtr msg)
+  {
+    const std::size_t expected_bytes = static_cast<std::size_t>(msg->step) * msg->height;
+    if (msg->height == 0 || msg->width == 0 || msg->step == 0 || msg->data.size() < expected_bytes) {
+      RCLCPP_ERROR_THROTTLE(get_logger(), *get_clock(), 2000, "Malformed or empty image message");
+      return;
+    }
+    cv::Mat input;
+    if (msg->encoding == sensor_msgs::image_encodings::BGR8) {
+      input = cv::Mat(
+        static_cast<int>(msg->height), static_cast<int>(msg->width), CV_8UC3,
+        const_cast<unsigned char *>(msg->data.data()), msg->step);
+    } else if (msg->encoding == sensor_msgs::image_encodings::RGB8) {
+      const cv::Mat rgb(
+        static_cast<int>(msg->height), static_cast<int>(msg->width), CV_8UC3,
+        const_cast<unsigned char *>(msg->data.data()), msg->step);
+      cv::cvtColor(rgb, input, cv::COLOR_RGB2BGR);
+    } else if (msg->encoding == sensor_msgs::image_encodings::MONO8) {
+      const cv::Mat mono(
+        static_cast<int>(msg->height), static_cast<int>(msg->width), CV_8UC1,
+        const_cast<unsigned char *>(msg->data.data()), msg->step);
+      cv::cvtColor(mono, input, cv::COLOR_GRAY2BGR);
+    } else {
+      RCLCPP_ERROR_THROTTLE(
+        get_logger(), *get_clock(), 2000, "Unsupported image encoding: %s", msg->encoding.c_str());
+      return;
+    }
+
+    std::vector<int> ids;
+    std::vector<std::vector<cv::Point2f>> corners;
+    std::vector<std::vector<cv::Point2f>> rejected;
+    detector_.detectMarkers(input, corners, ids, rejected);
+
+    DetectionArray output;
+    output.header = msg->header;
+    if (!camera_frame_.empty()) {
+      output.header.frame_id = camera_frame_;
+    }
+
+    cv::Mat annotated;
+    if (publish_annotated_) {
+      annotated = input.clone();
+      cv::aruco::drawDetectedMarkers(annotated, corners, ids);
+    }
+
+    if (!have_calibration_ && !ids.empty()) {
+      RCLCPP_WARN_THROTTLE(
+        get_logger(), *get_clock(), 5000,
+        "Tags detected, but pose is unavailable until CameraInfo is received");
+    }
+
+    const auto model_points = object_points();
+    for (std::size_t i = 0; i < ids.size(); ++i) {
+      Detection detection;
+      detection.id = ids[i];
+      detection.reprojection_error = std::numeric_limits<double>::quiet_NaN();
+      detection.pose.orientation.w = 1.0;
+      for (std::size_t j = 0; j < 4; ++j) {
+        detection.corners[j].x = corners[i][j].x;
+        detection.corners[j].y = corners[i][j].y;
+        detection.corners[j].z = 0.0F;
+      }
+
+      if (have_calibration_) {
+        cv::Mat rvec;
+        cv::Mat tvec;
+        const bool solved = cv::solvePnP(
+          model_points, corners[i], camera_matrix_, distortion_, rvec, tvec, false,
+          cv::SOLVEPNP_IPPE_SQUARE);
+        if (solved) {
+          cv::Mat rotation;
+          cv::Rodrigues(rvec, rotation);
+          detection.pose.position.x = tvec.at<double>(0);
+          detection.pose.position.y = tvec.at<double>(1);
+          detection.pose.position.z = tvec.at<double>(2);
+          detection.pose.orientation = rotation_to_quaternion(rotation);
+
+          std::vector<cv::Point2f> projected;
+          cv::projectPoints(model_points, rvec, tvec, camera_matrix_, distortion_, projected);
+          double squared_error = 0.0;
+          for (std::size_t j = 0; j < projected.size(); ++j) {
+            const cv::Point2f delta = projected[j] - corners[i][j];
+            squared_error += delta.dot(delta);
+          }
+          detection.reprojection_error = std::sqrt(squared_error / projected.size());
+          if (publish_annotated_) {
+            cv::drawFrameAxes(
+              annotated, camera_matrix_, distortion_, rvec, tvec,
+              static_cast<float>(tag_size_ * 0.5));
+          }
+        }
+      }
+      output.detections.push_back(detection);
+    }
+
+    detection_pub_->publish(output);
+    if (publish_annotated_) {
+      sensor_msgs::msg::Image annotated_msg;
+      annotated_msg.header = msg->header;
+      annotated_msg.height = static_cast<uint32_t>(annotated.rows);
+      annotated_msg.width = static_cast<uint32_t>(annotated.cols);
+      annotated_msg.encoding = sensor_msgs::image_encodings::BGR8;
+      annotated_msg.is_bigendian = false;
+      annotated_msg.step = static_cast<uint32_t>(annotated.cols * annotated.elemSize());
+      const std::size_t bytes = static_cast<std::size_t>(annotated_msg.step) * annotated_msg.height;
+      if (annotated.isContinuous()) {
+        annotated_msg.data.assign(annotated.data, annotated.data + bytes);
+      } else {
+        annotated_msg.data.resize(bytes);
+        for (int row = 0; row < annotated.rows; ++row) {
+          std::copy_n(
+            annotated.ptr<unsigned char>(row), annotated_msg.step,
+            annotated_msg.data.begin() + static_cast<std::size_t>(row) * annotated_msg.step);
+        }
+      }
+      annotated_pub_->publish(std::move(annotated_msg));
+    }
+  }
+
+  double tag_size_{0.10};
+  bool publish_annotated_{true};
+  bool have_calibration_{false};
+  std::string image_topic_;
+  std::string camera_info_topic_;
+  std::string detections_topic_;
+  std::string annotated_topic_;
+  std::string camera_frame_;
+  cv::Mat camera_matrix_;
+  cv::Mat distortion_;
+  cv::aruco::Dictionary dictionary_;
+  cv::aruco::ArucoDetector detector_;
+  rclcpp::Subscription<sensor_msgs::msg::Image>::SharedPtr image_sub_;
+  rclcpp::Subscription<sensor_msgs::msg::CameraInfo>::SharedPtr camera_info_sub_;
+  rclcpp::Publisher<DetectionArray>::SharedPtr detection_pub_;
+  rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr annotated_pub_;
+};
+
+}  // namespace apriltag_detector_cpp
+
+int main(int argc, char ** argv)
+{
+  rclcpp::init(argc, argv);
+  rclcpp::spin(std::make_shared<apriltag_detector_cpp::AprilTagDetectorNode>());
+  rclcpp::shutdown();
+  return 0;
+}

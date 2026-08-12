@@ -1,0 +1,89 @@
+# Raspberry Pi 5 实机部署与验收
+
+## 1. 一次性只读探测
+
+在 Raspberry Pi Connect 终端粘贴：
+
+```bash
+printf '=== OS ===\n'; cat /etc/os-release
+printf '=== ARCH/MODEL ===\n'; uname -m; tr -d '\0' </proc/device-tree/model; echo
+printf '=== SERIAL ===\n'; ls -l /dev/serial* /dev/ttyAMA* 2>/dev/null || true
+printf '=== GPIO14/15 ===\n'; pinctrl get 14 15 2>/dev/null || true
+printf '=== OVERLAY HELP ===\n'; dtoverlay -h uart0-pi5 2>/dev/null || true
+printf '=== CONSOLE ===\n'; grep -oE 'console=[^ ]+' /proc/cmdline || true
+```
+
+预期：`aarch64`/`arm64`、型号含 Raspberry Pi 5；未配置前 `/dev/ttyAMA0` 可能不存在。
+
+## 2. 把仓库送到 Pi
+
+当前目录是独立 Git 仓库。配置远端后，Pi 上用 `git clone`；没有远端时也可安全复制整个
+`ComputerSensor` 目录（不要复制 `build/install/log`）。
+
+## 3. 配置 GPIO14/15
+
+```bash
+cd ~/ComputerSensor
+chmod +x scripts/*.sh
+./scripts/preflight.sh
+./scripts/configure_pi5_gpio_uart.sh
+sudo reboot
+```
+
+配置脚本会在 `/boot/firmware` 建立带时间戳的备份，仅增加 `dtoverlay=uart0-pi5`，并从保持
+单行格式的 `cmdline.txt` 中删除明确占用 `ttyAMA0` 的 console 参数。Pi 5 专用调试排针上的
+`serial0/ttyAMA10` console 不会被误删。重启后：
+
+```bash
+cd ~/ComputerSensor
+./scripts/verify_pi5_gpio_uart.sh
+```
+
+验收必须出现 `/dev/ttyAMA0`，GPIO14/15 应显示 UART0 功能，内核启动参数不得再有
+`console=ttyAMA0,...`。若报告 `BOOT_UART=1`，bootloader 可能在 Linux 前向 GPIO14/15 发送
+调试字节；对会执行危险命令的外设必须先按官方 EEPROM 流程处理。
+
+## 4. 安装和构建
+
+Raspberry Pi OS 64 位：
+
+```bash
+./scripts/install_docker_debian.sh
+docker compose build
+docker compose run --rm computer-sensor ./scripts/build_workspace.sh
+```
+
+首次构建 OpenCV 会耗时并需要足够存储空间。确保 Pi 5 有可靠电源和散热。
+
+## 5. 运行
+
+先按设备实际值修改 `src/computer_sensor_bringup/config/sensors.yaml`，再执行：
+
+```bash
+./scripts/run_docker.sh
+```
+
+摄像头发布方必须提供 `/camera/image_raw` 与有效 `/camera/camera_info`。雷达厂商驱动必须发布
+`/scan`。若暂时只测试某一部分：
+
+```bash
+ros2 launch computer_sensor_bringup sensors.launch.xml use_serial_bridge:=false
+ros2 launch computer_sensor_bringup sensors.launch.xml use_lidar_monitor:=false
+```
+
+## 6. 串口回环验收
+
+断电接线：GPIO14/物理 pin 8 与 GPIO15/物理 pin 10 短接，仅用于回环测试。上电运行桥后：
+
+```bash
+ros2 topic pub --once /serial/tx std_msgs/msg/UInt8MultiArray "{data: [65, 66, 67]}"
+ros2 topic echo --once /serial/rx
+```
+
+应收到 `[65, 66, 67]`。测试完成后断电拆除短接，再连接实际 3.3 V 串口设备。
+
+## 尚未实机验证的原因
+
+Raspberry Pi Connect URL 依赖浏览器账户登录态。当前 Codex 任务能把页面打开到右侧浏览器面板，
+但没有网页键盘/点击能力，不能向该终端发送命令。因此本文不会声称远端安装已经完成；上述每一步
+均包含可观察的验收条件，待终端以 SSH 或本任务可操作终端接入后才能完成实机闭环。
