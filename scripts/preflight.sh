@@ -40,5 +40,7 @@ if command -v pinctrl >/dev/null 2>&1; then
   pinctrl get 15 || true
 fi
 for device in /dev/video0 /dev/ttyAMA0 /dev/ttyUSB0 /dev/ttyACM0; do
-  [[ -e "${device}" ]] && ls -l "${device}"
+  if [[ -e "${device}" ]]; then
+    ls -l "${device}"
+  fi
 done

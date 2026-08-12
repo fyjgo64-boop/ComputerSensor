@@ -34,6 +34,7 @@
 - 新增树莓派真实部署日志、失效 Humble shell 配置的备份清理脚本，以及无 Compose 插件时的
   原生 Docker 等价运行路径。
 - 修正 Debian 13 新版 `pinctrl` 的单 GPIO 参数用法，分别检查 GPIO14 与 GPIO15。
+- 修正预检中可选字符设备不存在时在 `set -e` 下错误返回失败的问题。
 
 ### Safety
 
