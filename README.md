@@ -9,7 +9,8 @@ TAG36H11、STM32 Linux POSIX 串口和镭神 N10 USB 雷达。所有项目节点
 - `usb_camera_cpp`：通过 OpenCV 4.10/V4L2 采集 USB 摄像头，发布标准 `Image` 与
   标定后的 `CameraInfo`。
 - `apriltag_detector_cpp`：订阅 `sensor_msgs/Image` 与 `CameraInfo`，使用 OpenCV
-  `ArucoDetector` 和 `DICT_APRILTAG_36h11`，发布角点、ID、相机光学坐标系下的位姿和重投影误差。
+  `ArucoDetector` 和 `DICT_APRILTAG_36h11`，筛选 ID 0/1/2，发布角点、ID、相机光学坐标系下的
+  位姿、重投影误差、Tag 中心、画面中心及二者像素偏差；标注图同步显示这些中心结果。
 - `linux_serial_bridge_cpp`：Linux `termios` + `poll` 双向串口桥，只连接 STM32，默认使用
   Pi 5 RP1 UART0 `/dev/ttyAMA0`（GPIO14 TX、GPIO15 RX）。
 - `Lslidar_ROS2_driver`：通过 `lslidar_n10.repos` 固定厂商 `N10_V1.0` 的完整提交，在 Pi
@@ -89,6 +90,10 @@ ros2 launch computer_sensor_bringup sensors.launch.xml
 `tag_size`（米）、相机话题、相机标定、串口波特率。节点必须收到有效 `CameraInfo` 才发布可信
 位姿；未标定时仍发布 ID 和像素角点。
 
+本项目 Tag36h11 0/1/2 的实体黑边外边长为 `120 mm`，因此 `tag_size=0.12` 米；这不是
+120×120 像素。图像坐标定义为右方 `+x`、下方 `+y`，标注中的
+`d=(tag_center-image_center)`，单位为像素。
+
 常用验证：
 
 ```bash
@@ -108,6 +113,13 @@ DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_desktop_visualization.
 
 两个窗口分别运行在 `computer-sensor-rviz` 与 `computer-sensor-opencv-viewer` 容器中；
 OpenCV 窗口按 `q` 退出。该查看器独占 `/dev/video0`，不要与 `usb_camera_cpp` 同时打开同一设备。
+
+只启动摄像头、Tag36h11 0/1/2 检测和标注画面：
+
+```bash
+cd ~/ComputerSensor
+DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_apriltag_view.sh
+```
 
 只启动 N10 雷达节点和已配置 `/scan` 的 RViz2：
 

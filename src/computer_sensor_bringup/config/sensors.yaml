@@ -12,12 +12,15 @@ usb_camera:
 
 apriltag_detector:
   ros__parameters:
-    tag_size: 0.10
+    # Physical black-border outer edge: 120 mm = 0.12 m, not 120 pixels.
+    tag_size: 0.12
+    target_ids: [0, 1, 2]
     image_topic: /camera/image_raw
     camera_info_topic: /camera/camera_info
     detections_topic: /apriltag/detections
     annotated_topic: /apriltag/image_annotated
     publish_annotated: true
+    show_window: false
 
 linux_serial_bridge:
   ros__parameters:

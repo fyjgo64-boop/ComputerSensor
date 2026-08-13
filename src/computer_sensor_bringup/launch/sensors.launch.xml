@@ -8,6 +8,7 @@
   <arg name="use_stm32_target_encoder" default="true"/>
   <arg name="use_target_simulator" default="false"/>
   <arg name="use_lidar_monitor" default="true"/>
+  <arg name="show_apriltag_window" default="false"/>
 
   <node if="$(var use_camera)" pkg="usb_camera_cpp" exec="usb_camera_node"
         name="usb_camera" output="screen">
@@ -17,6 +18,7 @@
   <node pkg="apriltag_detector_cpp" exec="apriltag_detector_node"
         name="apriltag_detector" output="screen">
     <param from="$(var params_file)"/>
+    <param name="show_window" value="$(var show_apriltag_window)"/>
   </node>
 
   <node if="$(var use_serial_bridge)" pkg="linux_serial_bridge_cpp"

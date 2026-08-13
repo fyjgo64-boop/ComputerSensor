@@ -10,7 +10,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 find_package(ament_cmake REQUIRED)
 find_package(computer_sensor_interfaces REQUIRED)
 find_package(geometry_msgs REQUIRED)
-find_package(OpenCV 4.10.0 EXACT REQUIRED COMPONENTS calib3d core imgproc objdetect)
+find_package(OpenCV 4.10.0 EXACT REQUIRED COMPONENTS calib3d core highgui imgproc objdetect)
 find_package(rclcpp REQUIRED)
 find_package(sensor_msgs REQUIRED)
 

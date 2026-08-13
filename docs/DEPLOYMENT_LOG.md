@@ -126,3 +126,14 @@
 - CMSIS-DAP 在首个合法帧后读取 `s_pi_target_state`：四个有效/稳定布尔量均为 1，target=1，
   bearing=`0xFFE0` (-32)，distance=`0x030C` (780)，confidence=`0x5E` (94)，
   `valid_frame_count=1`，CRC、格式及序号间隙计数均为 0。实线接收验收通过。
+
+## 2026-08-13 Tag36h11 视觉画面
+
+- 通过 SSH 仅在树莓派 5 上构建和启动，开发 PC 未安装 ROS/OpenCV；USB UVC 相机确认为
+  `/dev/video0`，MJPEG 640×480，节点请求 30 fps。
+- OpenCV 4.10.0 `DICT_APRILTAG_36h11` 只接纳 ID 0/1/2；实体黑边外边长按用户更正确认为
+  120 mm，即 `tag_size=0.12` m，不将其误作 120×120 像素。
+- `AprilTagDetection` 发布四角平均中心、画面中心与 `tag_center-image_center` 像素偏差；本地
+  HighGUI 标注窗口同步绘制中心十字、中心点、连线与数值，按 `q` 可退出。
+- `computer-sensor-apriltag-view` 实机持续运行；ROS 参数读回为 `0.12` 和 `[0,1,2]`，原始图
+  实测约 22 Hz、标注图约 8 Hz。验收时画面内没有目标 Tag，检测数组为空，属于正常结果。

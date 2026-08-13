@@ -75,6 +75,10 @@
   CMSIS-DAP 实机读取确认 STM32 正确解析目标、方位、距离、置信度且 CRC/格式错误为 0。
 - 新增 `STARTUP_STM32_LINK.md`；再次进行跨板实测，STM32 在 3 秒内收到 150 个由 Pi 5
   GPIO14 发出的合法帧，树莓派发送频率 50.002 Hz。
+- AprilTag 物理边长修正为 120 mm（`tag_size=0.12` m）；检测结果只接纳 TAG36H11 ID 0/1/2。
+- 标注图增加画面中心、Tag 四角平均中心、中心连线以及 `tag_center-image_center` 像素偏差；
+  `AprilTagDetection` 消息同步发布三项像素坐标，新增树莓派本地 C++ HighGUI 一键启动脚本
+  `start_apriltag_view.sh`。
 
 ### Safety
 

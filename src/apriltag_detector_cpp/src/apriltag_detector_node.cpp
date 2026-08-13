@@ -16,8 +16,10 @@
 #include <array>
 #include <cmath>
 #include <functional>
+#include <iomanip>
 #include <limits>
 #include <memory>
+#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -25,6 +27,7 @@
 #include <geometry_msgs/msg/point32.hpp>
 #include <opencv2/calib3d.hpp>
 #include <opencv2/core.hpp>
+#include <opencv2/highgui.hpp>
 #include <opencv2/imgproc.hpp>
 #include <opencv2/objdetect/aruco_detector.hpp>
 #include <opencv2/objdetect/aruco_dictionary.hpp>
@@ -47,16 +50,22 @@ public:
     dictionary_(cv::aruco::getPredefinedDictionary(cv::aruco::DICT_APRILTAG_36h11)),
     detector_(dictionary_, make_detector_parameters())
   {
-    tag_size_ = declare_parameter<double>("tag_size", 0.10);
+    tag_size_ = declare_parameter<double>("tag_size", 0.12);
+    target_ids_ = declare_parameter<std::vector<int64_t>>(
+      "target_ids", std::vector<int64_t>{0, 1, 2});
     image_topic_ = declare_parameter<std::string>("image_topic", "/camera/image_raw");
     camera_info_topic_ =
       declare_parameter<std::string>("camera_info_topic", "/camera/camera_info");
     detections_topic_ = declare_parameter<std::string>("detections_topic", "detections");
     annotated_topic_ = declare_parameter<std::string>("annotated_topic", "image_annotated");
     publish_annotated_ = declare_parameter<bool>("publish_annotated", true);
+    show_window_ = declare_parameter<bool>("show_window", false);
 
     if (!(tag_size_ > 0.0) || !std::isfinite(tag_size_)) {
       throw std::invalid_argument("tag_size must be a finite value greater than zero");
+    }
+    if (target_ids_.empty()) {
+      throw std::invalid_argument("target_ids must contain at least one AprilTag ID");
     }
 
     const auto qos = rclcpp::SensorDataQoS();
@@ -69,9 +78,20 @@ public:
       image_topic_, qos,
       std::bind(&AprilTagDetectorNode::image_callback, this, std::placeholders::_1));
 
+    if (show_window_) {
+      cv::namedWindow(window_name_, cv::WINDOW_AUTOSIZE);
+    }
+
     RCLCPP_INFO(
-      get_logger(), "OpenCV %s; dictionary=TAG36H11; tag_size=%.4f m",
+      get_logger(), "OpenCV %s; dictionary=TAG36H11; tag_size=%.3f m; target_ids=0,1,2",
       CV_VERSION, tag_size_);
+  }
+
+  ~AprilTagDetectorNode() override
+  {
+    if (show_window_) {
+      cv::destroyWindow(window_name_);
+    }
   }
 
 private:
@@ -146,6 +166,20 @@ private:
     return {{-h, h, 0.0F}, {h, h, 0.0F}, {h, -h, 0.0F}, {-h, -h, 0.0F}};
   }
 
+  bool is_target_id(int id) const
+  {
+    return std::find(target_ids_.begin(), target_ids_.end(), id) != target_ids_.end();
+  }
+
+  static cv::Point2f marker_center(const std::vector<cv::Point2f> & corners)
+  {
+    cv::Point2f center(0.0F, 0.0F);
+    for (const auto & corner : corners) {
+      center += corner;
+    }
+    return center * 0.25F;
+  }
+
   void image_callback(const sensor_msgs::msg::Image::ConstSharedPtr msg)
   {
     const std::size_t expected_bytes = static_cast<std::size_t>(msg->step) * msg->height;
@@ -188,9 +222,15 @@ private:
     }
 
     cv::Mat annotated;
-    if (publish_annotated_) {
+    if (publish_annotated_ || show_window_) {
       annotated = input.clone();
-      cv::aruco::drawDetectedMarkers(annotated, corners, ids);
+      const cv::Point image_center(annotated.cols / 2, annotated.rows / 2);
+      cv::drawMarker(
+        annotated, image_center, cv::Scalar(255, 0, 255), cv::MARKER_CROSS, 28, 2,
+        cv::LINE_AA);
+      cv::putText(
+        annotated, "IMAGE CENTER", image_center + cv::Point(12, -12),
+        cv::FONT_HERSHEY_SIMPLEX, 0.55, cv::Scalar(255, 0, 255), 2, cv::LINE_AA);
     }
 
     if (!have_calibration_ && !ids.empty()) {
@@ -201,6 +241,19 @@ private:
 
     const auto model_points = object_points();
     for (std::size_t i = 0; i < ids.size(); ++i) {
+      if (!is_target_id(ids[i])) {
+        if (publish_annotated_ || show_window_) {
+          cv::aruco::drawDetectedMarkers(
+            annotated,
+            std::vector<std::vector<cv::Point2f>>{corners[i]},
+            std::vector<int>{ids[i]}, cv::Scalar(128, 128, 128));
+          cv::putText(
+            annotated, "IGNORED", corners[i][0] + cv::Point2f(0.0F, -8.0F),
+            cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(128, 128, 128), 1, cv::LINE_AA);
+        }
+        continue;
+      }
+
       Detection detection;
       detection.id = ids[i];
       detection.reprojection_error = std::numeric_limits<double>::quiet_NaN();
@@ -209,6 +262,33 @@ private:
         detection.corners[j].x = corners[i][j].x;
         detection.corners[j].y = corners[i][j].y;
         detection.corners[j].z = 0.0F;
+      }
+
+      const cv::Point2f center = marker_center(corners[i]);
+      const cv::Point2f image_center(
+        static_cast<float>(input.cols) * 0.5F,
+        static_cast<float>(input.rows) * 0.5F);
+      const cv::Point2f offset = center - image_center;
+      detection.center.x = center.x;
+      detection.center.y = center.y;
+      detection.image_center.x = image_center.x;
+      detection.image_center.y = image_center.y;
+      detection.center_offset.x = offset.x;
+      detection.center_offset.y = offset.y;
+
+      if (publish_annotated_ || show_window_) {
+        std::ostringstream label;
+        label << "TAG " << ids[i] << " center=(" << std::fixed << std::setprecision(1) <<
+          center.x << "," << center.y << ") d=(" << offset.x << "," << offset.y << ") px";
+        cv::aruco::drawDetectedMarkers(
+          annotated,
+          std::vector<std::vector<cv::Point2f>>{corners[i]},
+          std::vector<int>{ids[i]}, cv::Scalar(0, 255, 0));
+        cv::line(annotated, image_center, center, cv::Scalar(0, 255, 255), 2, cv::LINE_AA);
+        cv::circle(annotated, center, 6, cv::Scalar(0, 0, 255), cv::FILLED, cv::LINE_AA);
+        cv::putText(
+          annotated, label.str(), center + cv::Point2f(10.0F, -10.0F),
+          cv::FONT_HERSHEY_SIMPLEX, 0.5, cv::Scalar(0, 255, 255), 2, cv::LINE_AA);
       }
 
       if (have_calibration_) {
@@ -233,7 +313,7 @@ private:
             squared_error += delta.dot(delta);
           }
           detection.reprojection_error = std::sqrt(squared_error / projected.size());
-          if (publish_annotated_) {
+          if (publish_annotated_ || show_window_) {
             cv::drawFrameAxes(
               annotated, camera_matrix_, distortion_, rvec, tvec,
               static_cast<float>(tag_size_ * 0.5));
@@ -244,6 +324,13 @@ private:
     }
 
     detection_pub_->publish(output);
+    if (show_window_) {
+      cv::imshow(window_name_, annotated);
+      if ((cv::waitKey(1) & 0xff) == 'q') {
+        RCLCPP_INFO(get_logger(), "q pressed; shutting down AprilTag viewer");
+        rclcpp::shutdown();
+      }
+    }
     if (publish_annotated_) {
       sensor_msgs::msg::Image annotated_msg;
       annotated_msg.header = msg->header;
@@ -267,14 +354,17 @@ private:
     }
   }
 
-  double tag_size_{0.10};
+  double tag_size_{0.12};
+  std::vector<int64_t> target_ids_;
   bool publish_annotated_{true};
+  bool show_window_{false};
   bool have_calibration_{false};
   std::string image_topic_;
   std::string camera_info_topic_;
   std::string detections_topic_;
   std::string annotated_topic_;
   std::string camera_frame_;
+  const std::string window_name_{"TAG36H11 IDs 0/1/2 - 120 mm (q to quit)"};
   cv::Mat camera_matrix_;
   cv::Mat distortion_;
   cv::aruco::Dictionary dictionary_;
