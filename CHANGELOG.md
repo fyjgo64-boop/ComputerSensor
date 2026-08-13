@@ -73,6 +73,8 @@
   摄像头/雷达融合节点可直接接管 `/perception/target_info`，无需改串口层。
 - 新增协议固定向量单元测试和 `TARGET_INFO_PROTOCOL.md`；树莓派 Kilted 全部相关测试通过，
   CMSIS-DAP 实机读取确认 STM32 正确解析目标、方位、距离、置信度且 CRC/格式错误为 0。
+- 新增 `STARTUP_STM32_LINK.md`；再次进行跨板实测，STM32 在 3 秒内收到 150 个由 Pi 5
+  GPIO14 发出的合法帧，树莓派发送频率 50.002 Hz。
 
 ### Safety
 
