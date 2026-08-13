@@ -60,11 +60,12 @@ public:
       throw std::runtime_error("Unable to open V4L2 camera " + device_);
     }
     capture_.set(cv::CAP_PROP_FOURCC, cv::VideoWriter::fourcc('M', 'J', 'P', 'G'));
+    capture_.set(cv::CAP_PROP_BUFFERSIZE, 1);
     capture_.set(cv::CAP_PROP_FRAME_WIDTH, width_);
     capture_.set(cv::CAP_PROP_FRAME_HEIGHT, height_);
     capture_.set(cv::CAP_PROP_FPS, fps_);
 
-    const auto qos = rclcpp::SensorDataQoS();
+    const auto qos = rclcpp::SensorDataQoS().keep_last(1);
     image_pub_ = create_publisher<sensor_msgs::msg::Image>(image_topic_, qos);
     info_pub_ = create_publisher<sensor_msgs::msg::CameraInfo>(info_topic_, qos);
     timer_ = create_wall_timer(

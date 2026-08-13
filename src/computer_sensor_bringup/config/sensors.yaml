@@ -4,7 +4,8 @@ usb_camera:
     frame_id: camera_optical_frame
     width: 640
     height: 480
-    fps: 30.0
+    # 20 Hz bounds image transport/decode load and leaves CPU for the N10 driver.
+    fps: 20.0
     image_topic: /camera/image_raw
     camera_info_topic: /camera/camera_info
     # After calibration, add camera_matrix (9 doubles) and distortion here.
@@ -21,6 +22,8 @@ apriltag_detector:
     annotated_topic: /apriltag/image_annotated
     publish_annotated: true
     show_window: false
+    # Process only recent frames; do not let detection fall behind the camera.
+    max_detection_rate: 15.0
 
 linux_serial_bridge:
   ros__parameters:

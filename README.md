@@ -94,6 +94,9 @@ ros2 launch computer_sensor_bringup sensors.launch.xml
 120×120 像素。图像坐标定义为右方 `+x`、下方 `+y`，标注中的
 `d=(tag_center-image_center)`，单位为像素。
 
+视觉链路采用 V4L2 单帧缓冲、ROS 2 Best Effort/KeepLast(1) 和 15 Hz 检测上限，处理不过来时
+直接丢弃旧图而不累计延迟；视觉进程固定在 CPU0/1，为 N10、串口和系统界面预留 CPU2/3。
+
 常用验证：
 
 ```bash

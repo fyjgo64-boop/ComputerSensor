@@ -60,6 +60,7 @@ public:
     annotated_topic_ = declare_parameter<std::string>("annotated_topic", "image_annotated");
     publish_annotated_ = declare_parameter<bool>("publish_annotated", true);
     show_window_ = declare_parameter<bool>("show_window", false);
+    max_detection_rate_ = declare_parameter<double>("max_detection_rate", 15.0);
 
     if (!(tag_size_ > 0.0) || !std::isfinite(tag_size_)) {
       throw std::invalid_argument("tag_size must be a finite value greater than zero");
@@ -67,8 +68,12 @@ public:
     if (target_ids_.empty()) {
       throw std::invalid_argument("target_ids must contain at least one AprilTag ID");
     }
+    if (!(max_detection_rate_ > 0.0) || !std::isfinite(max_detection_rate_)) {
+      throw std::invalid_argument("max_detection_rate must be finite and greater than zero");
+    }
+    min_detection_period_ = rclcpp::Duration::from_seconds(1.0 / max_detection_rate_);
 
-    const auto qos = rclcpp::SensorDataQoS();
+    const auto qos = rclcpp::SensorDataQoS().keep_last(1);
     detection_pub_ = create_publisher<DetectionArray>(detections_topic_, 10);
     annotated_pub_ = create_publisher<sensor_msgs::msg::Image>(annotated_topic_, qos);
     camera_info_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
@@ -83,8 +88,9 @@ public:
     }
 
     RCLCPP_INFO(
-      get_logger(), "OpenCV %s; dictionary=TAG36H11; tag_size=%.3f m; target_ids=0,1,2",
-      CV_VERSION, tag_size_);
+      get_logger(),
+      "OpenCV %s; dictionary=TAG36H11; tag_size=%.3f m; target_ids=0,1,2; max_rate=%.1f Hz",
+      CV_VERSION, tag_size_, max_detection_rate_);
   }
 
   ~AprilTagDetectorNode() override
@@ -101,7 +107,8 @@ private:
   static cv::aruco::DetectorParameters make_detector_parameters()
   {
     cv::aruco::DetectorParameters params;
-    params.cornerRefinementMethod = cv::aruco::CORNER_REFINE_APRILTAG;
+    params.cornerRefinementMethod = cv::aruco::CORNER_REFINE_SUBPIX;
+    params.cornerRefinementMaxIterations = 12;
     return params;
   }
 
@@ -182,6 +189,14 @@ private:
 
   void image_callback(const sensor_msgs::msg::Image::ConstSharedPtr msg)
   {
+    const rclcpp::Time received_at = now();
+    if (last_detection_time_.nanoseconds() != 0 &&
+      (received_at - last_detection_time_) < min_detection_period_)
+    {
+      return;
+    }
+    last_detection_time_ = received_at;
+
     const std::size_t expected_bytes = static_cast<std::size_t>(msg->step) * msg->height;
     if (msg->height == 0 || msg->width == 0 || msg->step == 0 ||
       msg->data.size() < expected_bytes)
@@ -331,7 +346,7 @@ private:
         rclcpp::shutdown();
       }
     }
-    if (publish_annotated_) {
+    if (publish_annotated_ && annotated_pub_->get_subscription_count() > 0U) {
       sensor_msgs::msg::Image annotated_msg;
       annotated_msg.header = msg->header;
       annotated_msg.height = static_cast<uint32_t>(annotated.rows);
@@ -355,10 +370,13 @@ private:
   }
 
   double tag_size_{0.12};
+  double max_detection_rate_{15.0};
   std::vector<int64_t> target_ids_;
   bool publish_annotated_{true};
   bool show_window_{false};
   bool have_calibration_{false};
+  rclcpp::Time last_detection_time_{0, 0, RCL_ROS_TIME};
+  rclcpp::Duration min_detection_period_{0, 0};
   std::string image_topic_;
   std::string camera_info_topic_;
   std::string detections_topic_;

@@ -79,6 +79,9 @@
 - 标注图增加画面中心、Tag 四角平均中心、中心连线以及 `tag_center-image_center` 像素偏差；
   `AprilTagDetection` 消息同步发布三项像素坐标，新增树莓派本地 C++ HighGUI 一键启动脚本
   `start_apriltag_view.sh`。
+- 修正视觉延迟：V4L2 与 ROS 图像队列均限制为 1，只处理最新帧；Tag 检测上限 15 Hz，角点
+  refinement 改为较轻的亚像素模式，无订阅者时不再复制标注图消息，并将视觉限定在 CPU0/1，
+  为 N10 雷达与串口预留 CPU2/3。
 
 ### Safety
 
