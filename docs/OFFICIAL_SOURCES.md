@@ -47,6 +47,9 @@ Ubuntu Noble 源写入宿主；两项镜像替换仅发生在 Kilted Noble 容�
 
 - [OpenCV 4.10 DetectorParameters 官方文档](https://docs.opencv.org/4.10.0/d1/dcd/structcv_1_1aruco_1_1DetectorParameters.html)：
   说明角点 refinement 方法、迭代次数和 AprilTag 四边形降采样等性能/精度参数。
+- [OpenCV 4.10 `solvePnP` 官方文档](https://docs.opencv.org/4.10.0/d9/d0c/group__calib3d.html)：
+  PnP 从三维目标点、二维图像点、相机内参和畸变系数估计目标相对相机的旋转与平移；本工程用
+  120 mm Tag 的平移向量范数比较多个可推目标的距离。没有相机标定时不声称获得米制距离。
 - [ROS 2 rclcpp QoS 官方 API](https://docs.ros.org/en/ros2_packages/kilted/api/rclcpp/generated/classrclcpp_1_1QoS.html)：
   `keep_last(depth)` 明确定义只保留最近指定数量的消息；本工程图像链使用 depth 1，避免慢消费者
   继续处理历史相机帧。

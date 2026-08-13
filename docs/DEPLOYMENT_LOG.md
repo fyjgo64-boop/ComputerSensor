@@ -174,3 +174,14 @@
   因此 `wall_valid=false`、`rotation_safe=false`、`backup_position_valid=false`，符合保守策略。
 - 同时运行时 CPU 快照：新增感知约 1.04%，N10 驱动约 2.35%，AprilTag 视觉约 23.61%，
   STM32 串口桥约 4.29%。这是单次台架快照，不是最坏负载上界。
+
+## 2026-08-14 AprilTag 多箱目标选择
+
+- `AprilTagDetectionArray` 新增 `selected_id` 和 `selection_uses_pose`，并规定 `detections[0]` 是
+  当前首推目标。有效 ID 仍限定为 0/1/2。
+- 检测结果发布队列收紧为 Reliable KeepLast(1)，防止下游控制在多目标变化时消费旧选择。
+- 有相机标定时按 120 mm Tag 的 PnP 平移向量范数从近到远排序；未标定时按相同物理尺寸 Tag
+  的图像四边形面积从大到小临时排序，并显式将 `selection_uses_pose` 置为 false。
+- 新增纯 C++ 排序单元测试，覆盖米制距离、未标定面积回退、有效位姿优先和确定性 ID 平局处理。
+- 树莓派 5 Release 构建成功；3 个目标排序 gtest 全部通过。ament lint 首轮仅发现新测试文件的
+  精简 SPDX 头不被版权检查器识别，已改为完整 Apache-2.0 头后复测。

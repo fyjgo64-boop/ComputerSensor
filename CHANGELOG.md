@@ -87,6 +87,8 @@
 - 新增 `LidarCluster`/`LidarClusterArray` 接口；数组沿用 `/scan` 时间戳，坐标明确归属应用安装
   偏移后的 `base_link`，所有长度为米、角度为弧度。补全可审计的 `lidar.yaml`，扫描 QoS 收紧为
   KeepLast(1)，防止感知落后于 N10 实时帧。
+- AprilTag 多目标选择改为“先推近的”：新增 `selected_id` 和选择依据标志，标定后按 PnP 三维
+  距离排序，未标定时按同尺寸 Tag 图像面积保守近似，并在画面标出 `PUSH FIRST`。
 
 ### Safety
 

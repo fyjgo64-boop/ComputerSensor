@@ -22,6 +22,7 @@
 #include <sstream>
 #include <stdexcept>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <geometry_msgs/msg/point32.hpp>
@@ -38,6 +39,7 @@
 
 #include "computer_sensor_interfaces/msg/april_tag_detection.hpp"
 #include "computer_sensor_interfaces/msg/april_tag_detection_array.hpp"
+#include "apriltag_detector_cpp/target_selection.hpp"
 
 namespace apriltag_detector_cpp
 {
@@ -74,7 +76,8 @@ public:
     min_detection_period_ = rclcpp::Duration::from_seconds(1.0 / max_detection_rate_);
 
     const auto qos = rclcpp::SensorDataQoS().keep_last(1);
-    detection_pub_ = create_publisher<DetectionArray>(detections_topic_, 10);
+    detection_pub_ = create_publisher<DetectionArray>(
+      detections_topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable());
     annotated_pub_ = create_publisher<sensor_msgs::msg::Image>(annotated_topic_, qos);
     camera_info_sub_ = create_subscription<sensor_msgs::msg::CameraInfo>(
       camera_info_topic_, qos,
@@ -232,6 +235,8 @@ private:
 
     DetectionArray output;
     output.header = msg->header;
+    output.selected_id = DetectionArray::NO_SELECTION;
+    output.selection_uses_pose = false;
     if (!camera_frame_.empty()) {
       output.header.frame_id = camera_frame_;
     }
@@ -253,6 +258,15 @@ private:
         get_logger(), *get_clock(), 5000,
         "Tags detected, but pose is unavailable until CameraInfo is received");
     }
+
+    struct Candidate
+    {
+      Detection detection;
+      TargetRank rank;
+      cv::Point2f center;
+    };
+    std::vector<Candidate> candidates;
+    candidates.reserve(ids.size());
 
     const auto model_points = object_points();
     for (std::size_t i = 0; i < ids.size(); ++i) {
@@ -290,6 +304,9 @@ private:
       detection.image_center.y = image_center.y;
       detection.center_offset.x = offset.x;
       detection.center_offset.y = offset.y;
+      TargetRank rank;
+      rank.id = ids[i];
+      rank.image_area_px2 = std::abs(cv::contourArea(corners[i]));
 
       if (publish_annotated_ || show_window_) {
         std::ostringstream label;
@@ -318,6 +335,8 @@ private:
           detection.pose.position.x = tvec.at<double>(0);
           detection.pose.position.y = tvec.at<double>(1);
           detection.pose.position.z = tvec.at<double>(2);
+          rank.distance_m = cv::norm(tvec);
+          rank.pose_valid = std::isfinite(rank.distance_m) && rank.distance_m > 0.0;
           detection.pose.orientation = rotation_to_quaternion(rotation);
 
           std::vector<cv::Point2f> projected;
@@ -335,7 +354,29 @@ private:
           }
         }
       }
-      output.detections.push_back(detection);
+      candidates.push_back(Candidate{std::move(detection), rank, center});
+    }
+
+    std::stable_sort(
+      candidates.begin(), candidates.end(),
+      [](const Candidate & left, const Candidate & right) {
+        return target_is_nearer(left.rank, right.rank);
+      });
+    if (!candidates.empty()) {
+      output.selected_id = candidates.front().detection.id;
+      output.selection_uses_pose = candidates.front().rank.pose_valid;
+      if (publish_annotated_ || show_window_) {
+        const auto & selected = candidates.front();
+        cv::circle(annotated, selected.center, 11, cv::Scalar(255, 0, 255), 3, cv::LINE_AA);
+        cv::putText(
+          annotated, "PUSH FIRST",
+          selected.center + cv::Point2f(10.0F, 22.0F),
+          cv::FONT_HERSHEY_SIMPLEX, 0.6, cv::Scalar(255, 0, 255), 2, cv::LINE_AA);
+      }
+    }
+    output.detections.reserve(candidates.size());
+    for (auto & candidate : candidates) {
+      output.detections.push_back(std::move(candidate.detection));
     }
 
     detection_pub_->publish(output);

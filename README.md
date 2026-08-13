@@ -127,6 +127,11 @@ cd ~/ComputerSensor
 DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_apriltag_view.sh
 ```
 
+若画面同时出现多个可推动的 0/1/2 Tag，`/apriltag/detections.selected_id` 明确给出首推目标，
+且 `detections[0]` 固定为该目标。相机完成标定时按 PnP 三维距离由近到远排序；未标定时只能利用
+相同 120 mm Tag 的图像面积作近似，面积大的优先，此时 `selection_uses_pose=false`。标注窗口用
+`PUSH FIRST` 标出首选箱子。
+
 只启动 N10 雷达节点和已配置 `/scan` 的 RViz2：
 
 ```bash
