@@ -62,6 +62,13 @@ ComputerSensor/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── src/lidar_monitor_node.cpp
+    ├── lidar_perception_cpp/             # 台上目标聚类与台下外墙/重登几何
+    │   ├── CMakeLists.txt
+    │   ├── package.xml
+    │   ├── config/lidar.yaml
+    │   ├── launch/lidar_perception.launch.py
+    │   ├── include/lidar_perception/*.hpp
+    │   └── src/*.cpp
     ├── linux_serial_bridge_cpp/
     │   ├── CMakeLists.txt
     │   ├── package.xml
@@ -79,6 +86,8 @@ ComputerSensor/
         ├── package.xml
         └── src/usb_camera_node.cpp
 ```
+
+雷达感知的数据流、消息语义和安全边界见 `docs/LIDAR_PERCEPTION.md`。
 
 `src/lslidar_ros2_driver/` 由 `vcs import` 在树莓派构建时生成，是固定 SHA 的独立 GPLv3 Git
 checkout，不进入本仓库。其可重复修改由 `scripts/patch_lslidar_kilted.sh` 记录。

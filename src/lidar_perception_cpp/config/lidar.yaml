@@ -1,0 +1,68 @@
+/recovery_wall_detector:
+  ros__parameters:
+    scan_topic: /scan
+    base_frame: base_link
+    platform_state_topic: /lidar/platform_state
+    wall_valid_topic: /lidar/recovery/wall_valid
+    wall_distances_topic: /lidar/recovery/wall_distances
+    wall_angle_topic: /lidar/recovery/wall_angle_error
+    rotation_safe_topic: /lidar/recovery/rotation_safe
+    backup_valid_topic: /lidar/recovery/backup_position_valid
+
+    min_range: 0.12
+    max_range: 5.0
+    # Must be measured from the LiDAR optical center to the robot center.
+    lidar_x_offset: 0.0
+    lidar_y_offset: 0.0
+    lidar_yaw_offset: 0.0
+
+    wall_segment.base_gap: 0.05
+    wall_segment.range_scale: 2.0
+    wall_segment.min_gap: 0.04
+    wall_segment.max_gap: 0.20
+    wall_segment.max_missing_rays: 2
+    line.split_threshold: 0.03
+    line.split_min_points: 6
+    line.split_max_depth: 8
+    wall.min_length: 0.60
+    wall.max_rms_error: 0.035
+    wall.min_linearity: 0.94
+    wall.direction_tolerance_deg: 25.0
+    wall.field_size_tolerance: 0.30
+
+    # Competition geometry, metres.
+    field.size: 3.80
+    field.platform_size: 2.40
+    robot.width: 0.30
+    robot.length: 0.30
+    robot.backup_safety_margin: 0.05
+    robot.rotation_margin: 0.03
+    robot.alignment_tolerance_deg: 5.0
+    platform_state.off_enter_distance: 0.62
+    platform_state.on_enter_distance: 0.78
+    platform_state.confirm_frames: 3
+
+/platform_object_detector:
+  ros__parameters:
+    scan_topic: /scan
+    base_frame: base_link
+    objects_topic: /lidar/objects
+    platform_state_topic: /lidar/platform_state
+    require_platform_state: true
+
+    min_range: 0.12
+    max_range: 5.0
+    lidar_x_offset: 0.0
+    lidar_y_offset: 0.0
+    lidar_yaw_offset: 0.0
+
+    cluster.base_gap: 0.035
+    cluster.range_scale: 1.5
+    cluster.min_gap: 0.03
+    cluster.max_gap: 0.12
+    cluster.max_missing_rays: 1
+    object.min_cluster_points: 3
+    object.min_extent: 0.025
+    wall.min_length: 0.70
+    wall.hard_length: 1.20
+    wall.min_linearity: 0.92

@@ -17,6 +17,9 @@ TAG36H11、STM32 Linux POSIX 串口和镭神 N10 USB 雷达。所有项目节点
   上导入后做可重复的 Kilted/C++17 构建兼容调整；N10 走 USB-A，宿主使用稳定
   `/dev/serial/by-id` 路径，容器内统一映射为 `/dev/lslidar_n10`。
 - `lidar_monitor_cpp`：订阅标准 `sensor_msgs/LaserScan`，检查数据新鲜度、有效射线数和最近距离。
+- `lidar_perception_cpp`：将 `/scan` 转换到机器人平面坐标；台上使用自适应跳变聚类和 PCA
+  排除长直墙，发布非墙体几何目标；台下使用 Split-and-Merge/TLS 拟合外墙，结合 3.8 m 场地、
+  2.4 m 平台和机器人包络，发布平台状态、墙距、对墙角误差、旋转安全和倒车登台位置有效性。
 - `computer_sensor_interfaces`：项目消息接口。
 - `computer_sensor_bringup`：统一 XML launch 和 YAML 参数。
 
@@ -133,6 +136,19 @@ DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_lidar_rviz.sh
 
 该命令使用专用 `lidar.launch.xml`，不会启动摄像头、AprilTag 或 STM32 串口桥；RViz 固定坐标系为
 `laser_link`，使用 Best Effort QoS 显示 `/scan`。
+
+N10 已发布 `/scan` 后启动新增雷达感知：
+
+```bash
+source /opt/ros/kilted/setup.bash
+source ~/ComputerSensor/install/setup.bash
+ros2 launch lidar_perception_cpp lidar_perception.launch.py
+```
+
+关键输出为 `/lidar/objects`、`/lidar/platform_state` 和 `/lidar/recovery/*`。`LidarCluster` 的
+`x/y/distance/width` 单位为米，`angle` 单位为弧度；数组 Header 继承输入 `/scan` 的时间戳，
+坐标系为应用静态安装偏移后的 `base_link`。`lidar_x/y/yaw_offset` 目前仍为 0，正式控制前必须按安装位置测量并写入
+`src/lidar_perception_cpp/config/lidar.yaml`。
 
 启动 GPIO14/15 RP1 UART0 到 STM32G474 USART3 的 ROS 2 通信：
 

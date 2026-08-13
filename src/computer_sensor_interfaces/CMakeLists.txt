@@ -9,6 +9,8 @@ find_package(std_msgs REQUIRED)
 rosidl_generate_interfaces(${PROJECT_NAME}
   "msg/AprilTagDetection.msg"
   "msg/AprilTagDetectionArray.msg"
+  "msg/LidarCluster.msg"
+  "msg/LidarClusterArray.msg"
   "msg/TargetInfo.msg"
   DEPENDENCIES geometry_msgs std_msgs
 )

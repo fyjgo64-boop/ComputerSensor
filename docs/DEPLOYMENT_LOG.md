@@ -150,3 +150,27 @@
   平均 8.5 ms、P95 19.3 ms、最大 78.4 ms，不再随运行时间累计。
 - 同时启动真实 N10 `/dev/lslidar_n10`，约 10 Hz、448–449 rays，雷达容器约 2.8% CPU；
   STM32 串口容器约 6.3% CPU。Pi 5 温度 54.3°C，`get_throttled=0x0`，无欠压或降频。
+
+## 2026-08-14 新增雷达感知工程审查
+
+- 用户新增 `lidar_perception_cpp`、`LidarCluster.msg`、`LidarClusterArray.msg`；保留算法主体，
+  修正目标数组未携带输入扫描 Header、空参数文件不可审计，以及扫描队列深度 5 可能积压的问题。
+- Release 隔离构建 `computer_sensor_interfaces` 与 `lidar_perception_cpp` 成功；两个 C++ 可执行程序
+  均完成链接。随后按 Kilted 提示改用现代 CMake target 链接并复建成功，弃用提示已消除。
+- 启动检查确认节点 `/platform_object_detector`、`/recovery_wall_detector` 及 `/lidar/objects`、
+  `/lidar/platform_state`、`/lidar/recovery/*` 话题完成注册。
+- 检查时发现用户已在树莓派桌面终端运行一套感知节点；审查容器产生了第二套同名节点，因此
+  未把重复实例下的输出当作算法实测。审查容器会移除，只保留用户原进程。
+- 当晚 N10 的 `/dev/ttyACM0` 已从系统消失，原驱动重复报告 `serial open fail`，故本轮只能确认
+  编译和 ROS 图注册，不能声称真实点云聚类/墙体判断已完成场地验收。应重新插好 N10 后再测。
+- 随后因车辆不在现场，用户临时接入同型号同规格 N10 做台架检查。USB 身份仍为 `1a86:55d4`，
+  临时设备序列号为 `5B8E675086`，`/dev/ttyACM0` 与新 by-id 路径恢复；实际车载雷达仍是
+  `5A6C071036`。启动脚本改为在仅有一个匹配设备时唯一选择，兼容两台雷达而不把台架序列号
+  固化成车载配置。以下真机复测属于同规格替代雷达台架验证，不替代装车标定与场地验收。
+- 替代雷达实测 `/scan` 平均 9.99 Hz（窗口 30 帧，周期约 0.098--0.106 s），目标节点成功输出
+  `base_link` 坐标的 `LidarClusterArray`；为绕过台架上没有平台状态这一前置条件，审查实例仅在
+  隔离的 `/review` 话题上临时设置 `require_platform_state=false`，正式 YAML 仍保持 true。
+  普通室内场景下仅识别到前墙约 1.70 m，左右墙缺失，
+  因此 `wall_valid=false`、`rotation_safe=false`、`backup_position_valid=false`，符合保守策略。
+- 同时运行时 CPU 快照：新增感知约 1.04%，N10 驱动约 2.35%，AprilTag 视觉约 23.61%，
+  STM32 串口桥约 4.29%。这是单次台架快照，不是最坏负载上界。

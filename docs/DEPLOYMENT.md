@@ -58,9 +58,12 @@ ls -l /dev/serial/by-id/
 明确把 N10 的设备路径传给安装脚本。脚本不会猜测。规则安装后重新插拔 N10，验收别名存在。
 GPIO14/15 的 `/dev/ttyAMA0` 始终留给 STM32。
 
-本机实测 N10 为 `1a86:55d4`、`cdc_acm` 驱动、`/dev/ttyACM0`，稳定路径为
-`/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A6C071036-if00`。启动脚本将其映射为容器内
-`/dev/lslidar_n10`，不依赖 `ttyACM0` 编号。
+本机实测同规格 N10 USB 串口为 `1a86:55d4`、`cdc_acm` 驱动、`/dev/ttyACM0`。车载旧雷达
+序列号是 `5A6C071036`；2026-08-14 因车辆不在现场，临时接入同规格台架雷达，序列号是
+`5B8E675086`。两者各自的稳定路径均位于 `/dev/serial/by-id/`。启动脚本不会硬编码某一台设备的
+序列号：优先用 `/dev/lslidar_n10`，否则只在恰好存在一个匹配 `1a86:55d4` 的 by-id 设备时选择；
+仍统一映射为容器内 `/dev/lslidar_n10`，不依赖 `ttyACM0` 编号。若同时连接两台相同设备，必须
+先安装带序列号的 udev 规则或显式设置 `LIDAR_DEVICE_SOURCE`。
 
 ## 5. 安装和构建
 

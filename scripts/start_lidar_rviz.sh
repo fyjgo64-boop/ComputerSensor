@@ -7,14 +7,20 @@ display="${DISPLAY:-:0}"
 xauthority="${XAUTHORITY:-${HOME}/.Xauthority}"
 rviz_config="${workspace}/config/lslidar_n10.rviz"
 
-preferred=/dev/serial/by-id/usb-1a86_USB_Single_Serial_5A6C071036-if00
-if [[ -e "${preferred}" ]]; then
-  lidar_device="${preferred}"
-elif [[ -e /dev/lslidar_n10 ]]; then
+if [[ -e /dev/lslidar_n10 ]]; then
   lidar_device=/dev/lslidar_n10
 else
-  echo "ERROR: N10 USB serial device is unavailable." >&2
-  exit 2
+  mapfile -t lidar_candidates < <(
+    find /dev/serial/by-id -maxdepth 1 -type l \
+      -name 'usb-1a86_USB_Single_Serial_*-if00' -print 2>/dev/null | sort
+  )
+  if [[ "${#lidar_candidates[@]}" -eq 1 ]]; then
+    lidar_device="${lidar_candidates[0]}"
+  else
+    echo "ERROR: cannot identify N10 uniquely; set up /dev/lslidar_n10 or leave exactly one matching device." >&2
+    printf 'candidate: %s\n' "${lidar_candidates[@]:-none}" >&2
+    exit 2
+  fi
 fi
 
 [[ -S /tmp/.X11-unix/X0 ]] || { echo "ERROR: XWayland display :0 is unavailable." >&2; exit 3; }

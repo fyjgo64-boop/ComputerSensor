@@ -112,3 +112,12 @@ udev 规则必须先从树莓派实际设备的 `udevadm info` 获取，不能�
 Kilted 的 [rclcpp executor API](https://docs.ros.org/en/kilted/p/rclcpp/generated/classrclcpp_1_1Executor.html)
 用于替换厂商 Foxy 代码中的旧式自由函数 `rclcpp::spin_some(node)`；改动由固定输入版本和 Git
 diff 共同约束。
+
+新增感知工程继续遵守 ROS 2 的标准消息与 QoS 约定：
+
+- [ROS 2 Kilted `sensor_msgs/LaserScan` 官方定义](https://docs.ros.org/en/ros2_packages/kilted/api/sensor_msgs/msg/LaserScan.html)：
+  Header 时间是第一束光的采样时刻，角度单位为弧度、距离单位为米，零角沿 x 轴，正角逆时针；
+  超出 `range_min/range_max` 的数值必须丢弃。感知代码同时执行消息量程和应用量程检查。
+- [ROS 2 Kilted `rclcpp::SensorDataQoS` 官方 API](https://docs.ros.org/en/ros2_packages/kilted/api/rclcpp/generated/classrclcpp_1_1SensorDataQoS.html)：
+  传感器 QoS 默认 Best Effort、Volatile、KeepLast(5)。本工程保留标准兼容性但显式收紧为
+  KeepLast(1)，保证雷达计算繁忙时舍弃旧帧，而不是积累控制延迟。

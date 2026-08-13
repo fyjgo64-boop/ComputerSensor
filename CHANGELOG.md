@@ -82,6 +82,11 @@
 - 修正视觉延迟：V4L2 与 ROS 图像队列均限制为 1，只处理最新帧；Tag 检测上限 15 Hz，角点
   refinement 改为较轻的亚像素模式，无订阅者时不再复制标注图消息，并将视觉限定在 CPU0/1，
   为 N10 雷达与串口预留 CPU2/3。
+- 新增 `lidar_perception_cpp`：自适应跳变聚类/PCA 提取台上非墙体目标，Split-and-Merge/TLS
+  提取台下外墙，并依据场地、平台和机器人几何发布平台状态、墙距、转向/倒车安全条件。
+- 新增 `LidarCluster`/`LidarClusterArray` 接口；数组沿用 `/scan` 时间戳，坐标明确归属应用安装
+  偏移后的 `base_link`，所有长度为米、角度为弧度。补全可审计的 `lidar.yaml`，扫描 QoS 收紧为
+  KeepLast(1)，防止感知落后于 N10 实时帧。
 
 ### Safety
 
