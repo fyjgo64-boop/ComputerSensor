@@ -6,6 +6,11 @@
 
 ### Added
 
+- 新增融合节点动态参数 `excluded_tag_id` 与一次性菜单 `set_excluded_tag.sh`；可在正式栈运行时
+  立即排除 TAG 0/1/2 中任意一个，或恢复全部目标。参数变更会清空旧匹配，脚本完成后退出，
+  不增加常驻节点、轮询或 GUI 资源占用；单次设置只调用一次参数服务，避免重复发现等待。
+- 重写 `README.md`，集中给出树莓派 5 一键启动、分项启动、停止、验证、TAG 现场控制、首次构建、
+  硬件映射、数据流和项目结构。
 - 新建独立 `ComputerSensor` Git 仓库与标准 ROS 2 `src/build/install/log` 工作区约定。
 - 新增 `computer_sensor_interfaces`，定义 AprilTag 单体和数组消息。
 - 新增纯 C++17 `apriltag_detector_cpp`：OpenCV 4.10.0、TAG36H11、AprilTag 角点优化、

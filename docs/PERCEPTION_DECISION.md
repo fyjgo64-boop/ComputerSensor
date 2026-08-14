@@ -72,3 +72,19 @@ USE_TARGET_SIMULATOR=1 ./scripts/start_stm32_link.sh
 5. 遮住 Tag、拔掉或阻挡雷达分别验证 250 ms 后输出立即变成安全的 `TARGET_NONE`。
 
 未完成这些标定时，软件能安全地运行和拒绝陈旧数据，但不能声称方位具有比赛所需精度。
+## 现场动态排除 TAG
+
+正式栈运行时可通过 `excluded_tag_id` 参数排除一个目标 ID：`-1` 表示不排除，`0`、`1`、`2`
+分别排除对应 TAG。参数通过 ROS 2 参数服务动态更新，不需要重启节点；改变后立即清空旧匹配，
+随后只有未排除的 ID 能进入相机/雷达关联。
+
+```bash
+cd ~/ComputerSensor
+./scripts/set_excluded_tag.sh          # 一次性菜单
+./scripts/set_excluded_tag.sh 1        # 排除 TAG 1
+./scripts/set_excluded_tag.sh none     # 恢复全部
+./scripts/set_excluded_tag.sh status   # 查看设置
+```
+
+脚本在参数请求完成后退出，不创建常驻进程。检测节点仍发布并显示被排除的 TAG；排除只作用于
+发送给 STM32 的目标选择。

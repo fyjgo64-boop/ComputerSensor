@@ -35,6 +35,7 @@ ComputerSensor/
 │   ├── pull_kilted_with_temporary_proxy.sh # 仅本次拉取使用 Docker 代理
 │   ├── run_docker.sh                   # 构建并启动传感器栈
 │   ├── ros2_in_container.sh             # PiOS 终端到 Kilted 容器的 ros2 CLI 代理
+│   ├── set_excluded_tag.sh               # 即时排除 0/1/2 中一个目标，无常驻进程
 │   ├── start_lidar_rviz.sh             # 启动 N10 驱动与 /scan RViz2 画面
 │   ├── start_stm32_link.sh             # 启动正式融合、编码与 ttyAMA0 串口桥
 │   ├── start_sensor_fusion.sh           # 正式相机+N10+融合+STM32 一键启动
@@ -82,7 +83,7 @@ ComputerSensor/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── src/linux_serial_bridge_node.cpp
-    ├── perception_decision_cpp/         # Tag + 雷达角度关联与近目标优先
+    ├── perception_decision_cpp/         # Tag + 雷达关联、近目标优先及动态排除
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   ├── include/perception_decision_cpp/fusion_core.hpp

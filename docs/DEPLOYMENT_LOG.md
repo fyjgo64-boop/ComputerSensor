@@ -254,3 +254,15 @@
 - ROS 图实测：N10 `/scan` 约 9.99 Hz，相机约 16.49 Hz，Tag 检测约 8.89 Hz，融合决策约
   49.99 Hz；RViz 与 `/scan` QoS 匹配。全栈容器 CPU 快照约 71.9%，RViz 约 10.2%，温度
   57.1°C，`get_throttled=0x0`。
+
+## 2026-08-14 现场 TAG 动态排除控件
+
+- `perception_decision_cpp` 新增动态参数 `excluded_tag_id`：`-1` 允许全部目标，`0/1/2` 排除
+  对应 TAG。参数回调只接受这四个值，并在改变时清空旧匹配，避免旧目标继续送往 STM32。
+- 新增一次性菜单 `scripts/set_excluded_tag.sh`；通过正在运行的融合容器调用 ROS 2 参数服务，
+  完成后立即退出，不增加常驻进程、订阅者、线程或 GUI。
+- 按用户许可删除仓库中旧的可再生 `build/install/log`，在统一容器路径
+  `/workspaces/ComputerSensor` 下干净构建；11 个包全部成功，最终汇总
+  `126 tests, 0 errors, 0 failures, 15 skipped`。
+- 树莓派实机启动完整正式栈后依次验证 `-1 -> 0 -> 1 -> 2 -> -1` 均设置成功；非法值 `9`
+  被节点以 `excluded_tag_id must be -1, 0, 1, or 2` 明确拒绝，最终值保持 `-1`。

@@ -7,6 +7,7 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 find_package(ament_cmake REQUIRED)
 find_package(computer_sensor_interfaces REQUIRED)
 find_package(rclcpp REQUIRED)
+find_package(rcl_interfaces REQUIRED)
 
 add_library(perception_decision_core src/fusion_core.cpp)
 target_compile_options(perception_decision_core PRIVATE -Wall -Wextra -Wpedantic)
@@ -19,7 +20,8 @@ target_compile_options(perception_decision_node PRIVATE -Wall -Wextra -Wpedantic
 target_link_libraries(perception_decision_node PRIVATE
   perception_decision_core
   ${computer_sensor_interfaces_TARGETS}
-  rclcpp::rclcpp)
+  rclcpp::rclcpp
+  ${rcl_interfaces_TARGETS})
 
 install(TARGETS perception_decision_core perception_decision_node
   EXPORT export_perception_decision_core

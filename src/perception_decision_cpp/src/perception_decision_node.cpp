@@ -26,6 +26,7 @@
 #include <computer_sensor_interfaces/msg/april_tag_detection_array.hpp>
 #include <computer_sensor_interfaces/msg/lidar_cluster_array.hpp>
 #include <computer_sensor_interfaces/msg/target_info.hpp>
+#include <rcl_interfaces/msg/set_parameters_result.hpp>
 #include <rclcpp/rclcpp.hpp>
 
 #include "perception_decision_cpp/fusion_core.hpp"
@@ -63,11 +64,14 @@ public:
     fallback_base_confidence_ = declare_parameter<int>("fallback_base_confidence", 60);
     pushable_tag_ids_ = declare_parameter<std::vector<std::int64_t>>(
       "pushable_tag_ids", std::vector<std::int64_t>{0, 1, 2});
+    excluded_tag_id_ = declare_parameter<std::int64_t>("excluded_tag_id", -1);
 
     validate_parameters(min_points, stable_frames, target_type);
     fusion_config_.min_lidar_points = static_cast<std::uint16_t>(min_points);
     stable_frames_required_ = static_cast<std::uint32_t>(stable_frames);
     target_type_ = static_cast<std::uint8_t>(target_type);
+    parameter_callback_handle_ = add_on_set_parameters_callback(
+      std::bind(&PerceptionDecisionNode::set_parameters, this, std::placeholders::_1));
 
     const auto input_qos = rclcpp::QoS(rclcpp::KeepLast(1)).reliable();
     tag_sub_ = create_subscription<TagArray>(
@@ -138,15 +142,50 @@ private:
       target_type < TargetInfo::TARGET_OPPONENT || target_type > TargetInfo::TARGET_OBSTACLE ||
       pose_base_confidence_ < 0 || pose_base_confidence_ > 100 ||
       fallback_base_confidence_ < 0 || fallback_base_confidence_ > 100 ||
-      pushable_tag_ids_.empty())
+      pushable_tag_ids_.empty() || !is_valid_excluded_tag_id(excluded_tag_id_))
     {
       throw std::invalid_argument("Invalid perception_decision parameter");
     }
   }
 
+  static bool is_valid_excluded_tag_id(const std::int64_t id)
+  {
+    return id == -1 || id == 0 || id == 1 || id == 2;
+  }
+
+  rcl_interfaces::msg::SetParametersResult set_parameters(
+    const std::vector<rclcpp::Parameter> & parameters)
+  {
+    rcl_interfaces::msg::SetParametersResult result;
+    result.successful = true;
+    for (const auto & parameter : parameters) {
+      if (parameter.get_name() != "excluded_tag_id") {
+        continue;
+      }
+      if (parameter.get_type() != rclcpp::ParameterType::PARAMETER_INTEGER ||
+        !is_valid_excluded_tag_id(parameter.as_int()))
+      {
+        result.successful = false;
+        result.reason = "excluded_tag_id must be -1, 0, 1, or 2";
+        return result;
+      }
+      const auto next_excluded_tag_id = parameter.as_int();
+      if (next_excluded_tag_id != excluded_tag_id_) {
+        excluded_tag_id_ = next_excluded_tag_id;
+        reset_tracking();
+        const std::string excluded_tag_text = std::to_string(excluded_tag_id_);
+        RCLCPP_WARN(
+          get_logger(), "Target exclusion changed immediately: excluded_tag_id=%s",
+          excluded_tag_text.c_str());
+      }
+    }
+    return result;
+  }
+
   bool is_pushable_tag(const std::int32_t id) const
   {
-    return std::find(pushable_tag_ids_.begin(), pushable_tag_ids_.end(), id) !=
+    return id != excluded_tag_id_ &&
+           std::find(pushable_tag_ids_.begin(), pushable_tag_ids_.end(), id) !=
            pushable_tag_ids_.end();
   }
 
@@ -342,6 +381,7 @@ private:
   int pose_base_confidence_{85};
   int fallback_base_confidence_{60};
   std::vector<std::int64_t> pushable_tag_ids_;
+  std::int64_t excluded_tag_id_{-1};
   std::uint32_t stable_frames_required_{3};
   std::uint8_t target_type_{TargetInfo::TARGET_SCORE};
 
@@ -360,6 +400,7 @@ private:
   rclcpp::Subscription<LidarArray>::SharedPtr lidar_sub_;
   rclcpp::Publisher<TargetInfo>::SharedPtr output_pub_;
   rclcpp::TimerBase::SharedPtr timer_;
+  rclcpp::node_interfaces::OnSetParametersCallbackHandle::SharedPtr parameter_callback_handle_;
 };
 
 }  // namespace perception_decision_cpp
