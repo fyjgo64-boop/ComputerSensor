@@ -243,3 +243,14 @@
 - 修复后 `computer-sensor-rviz` 持续运行，OpenGL 3.1；X11 窗口为 1200×900。ROS 图确认
   `/scan` 有 1 个发布者、4 个订阅者，其中 `/rviz` 为 Best Effort/KeepLast(5)，与发布者匹配；
   单帧 Header 正常到达，未出现 RViz Message Filter 或固定坐标系错误。
+
+## 2026-08-14 全部程序与双窗口启动
+
+- 新增 `start_all_desktop.sh`，由唯一一套 `computer-sensor-fusion` 同时运行相机、AprilTag、N10、
+  雷达监控/感知、融合决策、串口编码与 Linux 串口桥；AprilTag 使用同一检测节点的 HighGUI
+  标注窗口，RViz 只订阅现有 `/scan`，没有第二套相机或 N10 驱动。
+- 实机窗口确认：AprilTag 画面标题为 `TAG36H11 IDs 0/1/2 - 120 mm`、尺寸 640×480；RViz
+  尺寸 1200×900、Fixed Frame=`laser_link`，两容器持续运行。
+- ROS 图实测：N10 `/scan` 约 9.99 Hz，相机约 16.49 Hz，Tag 检测约 8.89 Hz，融合决策约
+  49.99 Hz；RViz 与 `/scan` QoS 匹配。全栈容器 CPU 快照约 71.9%，RViz 约 10.2%，温度
+  57.1°C，`get_throttled=0x0`。

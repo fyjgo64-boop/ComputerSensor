@@ -104,6 +104,8 @@
   source 不完整的源码安装，新增容器 Kilted CLI 代理，终端可直接使用 `ros2 topic ...`。
 - 修复完整融合栈运行时 RViz 脚本重复启动第二个 N10 驱动的问题；现在自动复用已有 `/scan`，
   只启动 RViz，并映射 Pi 5 DRM 设备。实测 RViz 订阅匹配、窗口和实时扫描均恢复。
+- 新增 `start_all_desktop.sh`：一次启动全部正式 C++ 节点、AprilTag 标注窗口和雷达 RViz2；完整
+  融合容器按需映射 X11/DRM，保持单一相机与单一 N10 所有权，避免显示程序争用硬件。
 
 ### Safety
 

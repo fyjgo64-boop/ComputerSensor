@@ -40,6 +40,7 @@ ComputerSensor/
 │   ├── start_sensor_fusion.sh           # 正式相机+N10+融合+STM32 一键启动
 │   ├── start_desktop_visualization.sh  # 启动 RViz2 与 OpenCV 原生窗口
 │   ├── start_apriltag_view.sh          # 启动 Tag36h11 0/1/2 中心偏差标注画面
+│   ├── start_all_desktop.sh            # 全部正式节点 + AprilTag + RViz2
 │   └── verify_pi5_gpio_uart.sh         # 重启后 UART 验收
 ├── tools/
 │   └── opencv_native_viewer.cpp        # VideoCapture + imshow 独立 C++ 工具

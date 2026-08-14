@@ -195,6 +195,15 @@ docker logs -f computer-sensor-fusion
 
 脚本会先唯一识别 N10，并拒绝 STM32 与 N10 指向同一字符设备；正式模式不会启动目标模拟器。
 
+树莓派桌面同时启动全部正式节点、AprilTag 标注画面和雷达 RViz2：
+
+```bash
+cd ~/ComputerSensor
+./scripts/start_all_desktop.sh
+```
+
+该命令仍只有一个相机采集节点和一个 N10 驱动；两个窗口只是同一正式感知图中的显示端。
+
 厂商 `N10_V1.0` 分支只声明在 Ubuntu 20.04/ROS 2 Foxy 测试过；本项目对 Kilted 的兼容性
 必须以 Pi 上实际 `colcon build` 和 `/scan` 数据验收为准，不把源码审查等同于实机验证。
 
