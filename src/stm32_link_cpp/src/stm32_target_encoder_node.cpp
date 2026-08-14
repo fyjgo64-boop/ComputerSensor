@@ -32,9 +32,10 @@ public:
   {
     input_topic_ = declare_parameter<std::string>("input_topic", "/perception/target_info");
     tx_topic_ = declare_parameter<std::string>("tx_topic", "/serial/tx");
-    tx_pub_ = create_publisher<std_msgs::msg::UInt8MultiArray>(tx_topic_, 10);
+    const auto qos = rclcpp::QoS(rclcpp::KeepLast(1)).reliable();
+    tx_pub_ = create_publisher<std_msgs::msg::UInt8MultiArray>(tx_topic_, qos);
     target_sub_ = create_subscription<computer_sensor_interfaces::msg::TargetInfo>(
-      input_topic_, rclcpp::SensorDataQoS(),
+      input_topic_, qos,
       [this](const computer_sensor_interfaces::msg::TargetInfo::ConstSharedPtr message) {
         publish_frame(*message);
       });

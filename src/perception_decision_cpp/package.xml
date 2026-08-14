@@ -1,0 +1,15 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>perception_decision_cpp</name>
+  <version>0.1.0</version>
+  <description>Fuse AprilTag identity and LiDAR geometry into STM32 TARGET_INFO decisions.</description>
+  <maintainer email="maintainer@example.com">ComputerSensor Maintainers</maintainer>
+  <license>Apache-2.0</license>
+  <buildtool_depend>ament_cmake</buildtool_depend>
+  <depend>computer_sensor_interfaces</depend>
+  <depend>rclcpp</depend>
+  <test_depend>ament_cmake_gtest</test_depend>
+  <test_depend>ament_lint_auto</test_depend>
+  <test_depend>ament_lint_common</test_depend>
+  <export><build_type>ament_cmake</build_type></export>
+</package>

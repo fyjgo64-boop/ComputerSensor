@@ -23,7 +23,7 @@ docker run --detach --network host --ipc host \
   --workdir /workspaces/ComputerSensor \
   "${image}" bash -lc '
     source /opt/ros/kilted/setup.bash
-    source /workspaces/ComputerSensor/.cache/apriltag_latency_install/setup.bash
+    source /workspaces/ComputerSensor/install/setup.bash
     params=/workspaces/ComputerSensor/src/computer_sensor_bringup/config/sensors.yaml
     exec_prefix="taskset -c 0,1"
     ${exec_prefix} ros2 run usb_camera_cpp usb_camera_node --ros-args --params-file "${params}" &

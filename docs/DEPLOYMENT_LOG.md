@@ -185,3 +185,47 @@
 - 新增纯 C++ 排序单元测试，覆盖米制距离、未标定面积回退、有效位姿优先和确定性 ID 平局处理。
 - 树莓派 5 Release 构建成功；3 个目标排序 gtest 全部通过。ament lint 首轮仅发现新测试文件的
   精简 SPDX 头不被版权检查器识别，已改为完整 Apache-2.0 头后复测。
+
+## 2026-08-14 TF 卡清理与正式感知决策
+
+### 谨慎清理
+
+- 清理前根分区 29 GiB 中已用约 25 GiB，仅余 2.8 GiB（91%）。先逐项统计并核对引用，未直接
+  执行无边界的全盘清理。
+- 删除可重建的 `~/ros2_kilted/build`（约 4.1 GiB）和 `log`（约 201 MiB），保留其 `src` 与
+  273 MiB `install`；删除本仓库无引用的旧隔离 build/install/log 缓存及 Firefox 缓存。
+- 删除全部停止容器、无标签悬空镜像、未使用的 `ros:jazzy-ros-base` 与 `hello-world`，并清理
+  Docker builder cache；保留正在使用的 `computer-sensor:kilted-opencv-4.10` 和官方 Kilted
+  基础镜像。缓存和镜像可重建，但删除本身不可撤销。
+- 未删除源码、Git 元数据、标准 ROS 2 `install`、当前容器镜像或系统软件包；也没有为了几十
+  MiB 继续冒险清理系统关键目录。完成新功能编译后再次删除临时构建缓存。
+- 最终根分区已用约 17 GiB、可用约 12 GiB（60%），仓库 `.cache` 为 4 KiB，且无测试容器残留。
+
+### 工程审查与修复
+
+- 保留并纳入用户新增的 `lidar_runtime.launch.xml`；原统一 launch 未启动雷达感知/融合、关闭
+  相机时仍会启动 Tag 检测、串口默认总是模拟目标等问题已修复。
+- 新增 `perception_decision_cpp`，用 REP-103 左正方位将 Tag36h11 ID 0/1/2 与 `/lidar/objects`
+  进行角度关联；多个可推目标以雷达实测距离最近者为准，输出 `TARGET_SCORE`。
+- Tag/雷达超时、时间戳偏差、角度、量程、点数和稳定帧均有明确门限；失败时以 50 Hz 发布
+  `TARGET_NONE`。语义、串口编码和写入队列均为 Reliable + KeepLast(1)，不积压旧控制信息。
+- 新增 `start_sensor_fusion.sh`，一次启动相机、N10、雷达感知、融合、12 字节编码和 GPIO14
+  串口；先唯一识别 N10，并拒绝它与 STM32 指向同一字符设备。模拟器只允许显式测试开关启用。
+- 发现旧标准 `install` 内含宿主路径 `/home/fighter/...`，在容器 `/workspace/...` 下不能可靠加载；
+  已在最终容器挂载路径重新构建完整 11 包依赖闭包，并将所有启动脚本统一改用标准 `install`。
+
+### 树莓派真实验证
+
+- Release 完整构建：11 packages finished。相关 6 包最终结果为
+  `73 tests, 0 errors, 0 failures, 10 skipped`；融合核心的 5 个 gtest 覆盖最近目标、门限拒绝、
+  ±π 边界、噪声/量程和确定性平局。
+- ROS 运行级合成输入验证：未标定像素偏差对应左 6°，雷达聚类为 0.65 m；实际融合输出
+  `target=2, bearing=6, distance=650, confidence=100, flags=15, simulated=false`。编码器输出
+  `A5 5A 10 B6 02 06 00 8A 02 64 0F DB`；停止输入 1 秒后变为
+  `target=0, distance=65535, flags=0`，证明不会继续发送陈旧目标。
+- 实物一键链路成功打开 `/dev/video0`、替代 N10 `/dev/ttyACM0` 和 STM32 `/dev/ttyAMA0`；九个
+  C++ 节点全部启动。N10 实测约 9.99–10.01 Hz，`/perception/target_info` 约 50.00 Hz。
+- 现场没有目标 Tag，实际相机消息为 `selected_id=-1, detections=[]`；雷达因平台状态未知保守发布
+  `clusters=[]`，因此正式串口实际发送安全 `TARGET_NONE`，未人为注入有效目标驱动车辆。
+- 全链路容器 CPU 单次快照约 39.41%，Pi 温度 49.9°C，`get_throttled=0x0`。验证完成后容器已
+  停止删除；清除临时缓存后再次从标准 `install` 启动正式 STM32 链路成功。

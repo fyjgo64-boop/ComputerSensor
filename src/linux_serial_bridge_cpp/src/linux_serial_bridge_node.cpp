@@ -111,7 +111,7 @@ public:
     rx_pub_ = create_publisher<std_msgs::msg::UInt8MultiArray>(
       read_topic_, rclcpp::SensorDataQoS());
     tx_sub_ = create_subscription<std_msgs::msg::UInt8MultiArray>(
-      write_topic_, 10,
+      write_topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable(),
       [this](const std_msgs::msg::UInt8MultiArray::ConstSharedPtr msg) {write_bytes(msg->data);});
     poll_timer_ = create_wall_timer(
       std::chrono::milliseconds(poll_period_ms_), [this]() {read_available();});

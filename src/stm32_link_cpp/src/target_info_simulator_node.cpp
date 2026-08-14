@@ -53,7 +53,8 @@ public:
       throw std::invalid_argument("Invalid TARGET_INFO simulator field combination");
     }
 
-    pub_ = create_publisher<computer_sensor_interfaces::msg::TargetInfo>(topic_, 10);
+    pub_ = create_publisher<computer_sensor_interfaces::msg::TargetInfo>(
+      topic_, rclcpp::QoS(rclcpp::KeepLast(1)).reliable());
     timer_ = create_wall_timer(std::chrono::milliseconds(period_ms_), [this]() {publish_target();});
     RCLCPP_INFO(
       get_logger(), "Simulating target=%u bearing=%ddeg distance=%umm confidence=%u at %.1fHz",

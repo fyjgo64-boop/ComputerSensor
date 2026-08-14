@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdint>
 #include <functional>
+#include <limits>
 #include <memory>
 
 #include "computer_sensor_interfaces/msg/lidar_cluster.hpp"
@@ -225,7 +226,7 @@ PlatformObjectDetector::PlatformObjectDetector()
       computer_sensor_interfaces::msg::LidarClusterArray
     >(
       objects_topic_,
-      10
+      rclcpp::QoS(rclcpp::KeepLast(1)).reliable()
     );
 
 
@@ -491,8 +492,11 @@ PlatformObjectDetector::scanCallback(
 
 
     object.point_count =
-      static_cast<int32_t>(
-        features.point_count
+      static_cast<std::uint16_t>(
+        std::min<std::size_t>(
+          features.point_count,
+          std::numeric_limits<std::uint16_t>::max()
+        )
       );
 
 

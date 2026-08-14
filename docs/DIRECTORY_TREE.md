@@ -17,6 +17,9 @@ ComputerSensor/
 │   ├── DEPLOYMENT.md                  # Pi 5 实机步骤与验收
 │   ├── DEPLOYMENT_LOG.md              # 树莓派真实执行记录
 │   ├── DIRECTORY_TREE.md              # 本文件
+│   ├── PERCEPTION_DECISION.md          # Tag + 雷达融合决策、标定与启动
+│   ├── STARTUP_STM32_LINK.md           # STM32 正式/模拟链路启动
+│   ├── TARGET_INFO_PROTOCOL.md         # 12 字节串口帧与失效语义
 │   └── OFFICIAL_SOURCES.md            # 官方事实依据
 ├── scripts/
 │   ├── build_workspace.sh             # rosdep/colcon build/test
@@ -32,7 +35,8 @@ ComputerSensor/
 │   ├── pull_kilted_with_temporary_proxy.sh # 仅本次拉取使用 Docker 代理
 │   ├── run_docker.sh                   # 构建并启动传感器栈
 │   ├── start_lidar_rviz.sh             # 启动 N10 驱动与 /scan RViz2 画面
-│   ├── start_stm32_link.sh             # 启动 ttyAMA0 串口桥与 STM32 CRC 心跳
+│   ├── start_stm32_link.sh             # 启动正式融合、编码与 ttyAMA0 串口桥
+│   ├── start_sensor_fusion.sh           # 正式相机+N10+融合+STM32 一键启动
 │   ├── start_desktop_visualization.sh  # 启动 RViz2 与 OpenCV 原生窗口
 │   ├── start_apriltag_view.sh          # 启动 Tag36h11 0/1/2 中心偏差标注画面
 │   └── verify_pi5_gpio_uart.sh         # 重启后 UART 验收
@@ -51,6 +55,7 @@ ComputerSensor/
     │   ├── config/lslidar_n10.yaml
     │   ├── config/sensors.yaml
     │   ├── launch/lidar.launch.xml
+    │   ├── launch/lidar_runtime.launch.xml
     │   ├── launch/stm32_link.launch.xml
     │   └── launch/sensors.launch.xml
     ├── computer_sensor_interfaces/
@@ -75,6 +80,13 @@ ComputerSensor/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── src/linux_serial_bridge_node.cpp
+    ├── perception_decision_cpp/         # Tag + 雷达角度关联与近目标优先
+    │   ├── CMakeLists.txt
+    │   ├── package.xml
+    │   ├── include/perception_decision_cpp/fusion_core.hpp
+    │   ├── src/fusion_core.cpp
+    │   ├── src/perception_decision_node.cpp
+    │   └── test/test_fusion_core.cpp
     ├── stm32_link_cpp/                  # TARGET_INFO 模拟、编码与测试
     │   ├── CMakeLists.txt
     │   ├── package.xml

@@ -26,6 +26,30 @@ apriltag_detector:
     # Process only recent frames; do not let detection fall behind the camera.
     max_detection_rate: 15.0
 
+perception_decision:
+  ros__parameters:
+    tag_topic: /apriltag/detections
+    lidar_topic: /lidar/objects
+    output_topic: /perception/target_info
+    base_frame: base_link
+    output_rate_hz: 50.0
+    tag_timeout_s: 0.25
+    lidar_timeout_s: 0.25
+    max_pair_skew_s: 0.15
+    # Positive yaw is left. Measure both values on the final vehicle.
+    camera_yaw_offset_deg: 0.0
+    camera_horizontal_fov_deg: 60.0
+    association_max_angle_deg: 12.0
+    min_lidar_distance_m: 0.12
+    max_lidar_distance_m: 4.5
+    min_lidar_points: 3
+    stable_frames: 3
+    pushable_tag_ids: [0, 1, 2]
+    # TARGET_SCORE: all configured AprilTags identify pushable scoring boxes.
+    target_type: 2
+    pose_base_confidence: 85
+    fallback_base_confidence: 60
+
 linux_serial_bridge:
   ros__parameters:
     # STM32 only: Pi 5 RP1 UART0 on GPIO14/15 after dtoverlay=uart0-pi5.

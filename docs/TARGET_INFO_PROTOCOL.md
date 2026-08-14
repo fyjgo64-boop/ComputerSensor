@@ -3,13 +3,14 @@
 ## 边界与数据流
 
 树莓派负责相机/雷达感知、目标选择以及方向和距离估计；STM32 负责运动控制和执行。
-比赛通信方向固定为树莓派 GPIO14/TX → STM32 USART3/RX。当前仅启用模拟目标，后续真实感知节点只需替换
-`/perception/target_info` 的发布者，串口编码器保持不变。
+比赛通信方向固定为树莓派 GPIO14/TX → STM32 USART3/RX。正式链路由 AprilTag 与雷达聚类融合节点
+发布 `/perception/target_info`；模拟器默认关闭，只能通过显式测试开关启用，串口编码器保持不变。
 
 ```text
-target_info_simulator (当前，50 Hz)
-          │ /perception/target_info
-          ▼
+AprilTag 0/1/2 ─┐
+                ├─ perception_decision (50 Hz，近目标优先)
+雷达几何聚类 ───┘             │ /perception/target_info
+                              ▼
 stm32_target_encoder (12-byte TARGET_INFO)
           │ /serial/tx
           ▼
@@ -47,7 +48,14 @@ A5 5A 10 37 01 E0 FF 0C 03 5E 0F 2A
   也不直接修改任何电机命令。
 - 本协议不含心跳、PONG 或 STM32 → 树莓派比赛状态帧。
 
-## 当前模拟值
+## 正式感知语义
 
-`TARGET_OPPONENT`、`bearing=-32°`、`distance=780 mm`、`confidence=94`、`flags=0x0F`。
-模拟节点和协议编码器分离，便于以后由 AprilTag/雷达融合节点接管同一个语义话题。
+- 仅 Tag36h11 ID 0/1/2 参与可推目标决策，匹配成功发布 `TARGET_SCORE`。
+- 相机提供目标类别与方位；雷达聚类提供毫米级距离和最终方位，角度门限内做关联。
+- 同时匹配多个可推目标时，以雷达实测距离最近者优先；等距时再比较角度误差和 Tag ID。
+- 任一传感器超时、时间不同步或没有有效匹配时，持续发布 `TARGET_NONE`，距离为 `0xFFFF`，
+  flags 为 0；不会沿用旧目标。
+- `simulated=false`。只有设置 `USE_TARGET_SIMULATOR=1` 的台架测试才启用模拟发布器；此时必须
+  同时关闭正式决策节点，避免两个发布者争用同一语义话题。
+
+融合细节和标定要求见 `PERCEPTION_DECISION.md`。

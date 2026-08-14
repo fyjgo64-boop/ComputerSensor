@@ -1,0 +1,74 @@
+# AprilTag 与雷达聚类融合决策
+
+## 目标与安全边界
+
+`perception_decision_cpp` 是 ROS 2 Kilted/C++17 功能包。它只决定“应推的箱子在哪里”，不直接
+控制电机：AprilTag36h11 ID 0/1/2 确认可推目标，N10 几何聚类给出真实距离，最终生成现有
+`TargetInfo` 并经 12 字节串口协议送往 STM32。STM32 仍是唯一运动控制与安全决策端。
+
+```text
+/apriltag/detections ──┐
+                       ├─ 角度关联、近目标优先、超时保护 ── /perception/target_info
+/lidar/objects ────────┘                                      │
+                                                              ▼
+                                                编码器 → GPIO14/UART → STM32
+```
+
+## 坐标与关联
+
+- 遵守 REP-103：机器人 `base_link` 的 `+x` 向前、`+y` 向左、偏航角逆时针为正。
+- 相机已标定时，光学坐标 `x` 向右、`z` 向前，Tag 方位计算为
+  `camera_yaw_offset - atan2(x, z)`，因此左为正。
+- 未标定时使用 Tag 中心相对画面中心的像素偏差和配置的水平视场角近似方位；这只用于联调，
+  正式比赛必须填入实测相机内参、水平视场角和安装偏航角。
+- 对每个 0/1/2 Tag，在 `association_max_angle_deg` 内寻找有效雷达聚类；距离超出范围或点数不足
+  的聚类会被拒绝。
+- 有多个匹配时，首先选择雷达距离最小者；再按角度误差、Tag ID 决定确定性顺序。
+
+默认参数：角度门限 12°、距离 0.12–4.5 m、至少 3 个雷达点、Tag/雷达各 250 ms 超时、
+两消息时间差不超过 150 ms、连续 3 对相同目标才设置 stable 位。输出固定 50 Hz、QoS 为
+Reliable + KeepLast(1)，防止串口发送积压的历史决策。
+
+## 运行
+
+装车时推荐一键启动完整正式链路：
+
+```bash
+cd ~/ComputerSensor
+./scripts/start_sensor_fusion.sh
+docker logs -f computer-sensor-fusion
+```
+
+也可用统一 launch 启动传感器和决策节点：
+
+```bash
+source /opt/ros/kilted/setup.bash
+source ~/ComputerSensor/install/setup.bash
+ros2 launch computer_sensor_bringup sensors.launch.xml
+```
+
+检查正式输出：
+
+```bash
+ros2 topic echo /perception/target_info
+ros2 topic hz /perception/target_info
+ros2 topic echo /serial/tx --once
+```
+
+仅在没有实物传感器的台架协议测试中使用：
+
+```bash
+USE_TARGET_SIMULATOR=1 ./scripts/start_stm32_link.sh
+```
+
+脚本会关闭正式融合节点再启用模拟器，避免双发布者。正式启动不设置该变量。
+
+## 上车前必须标定
+
+1. 用实际分辨率标定相机，并在 `sensors.yaml` 填写相机矩阵和畸变参数。
+2. 实测并填写 `camera_horizontal_fov_deg`、`camera_yaw_offset_deg`。
+3. 实测 N10 相对 `base_link` 的 `lidar_x/y/yaw_offset`。
+4. 用放在已知角度和距离处的 120 mm Tag 箱验证角度符号、距离和关联门限。
+5. 遮住 Tag、拔掉或阻挡雷达分别验证 250 ms 后输出立即变成安全的 `TARGET_NONE`。
+
+未完成这些标定时，软件能安全地运行和拒绝陈旧数据，但不能声称方位具有比赛所需精度。

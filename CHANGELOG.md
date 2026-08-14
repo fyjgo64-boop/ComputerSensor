@@ -89,6 +89,17 @@
   KeepLast(1)，防止感知落后于 N10 实时帧。
 - AprilTag 多目标选择改为“先推近的”：新增 `selected_id` 和选择依据标志，标定后按 PnP 三维
   距离排序，未标定时按同尺寸 Tag 图像面积保守近似，并在画面标出 `PUSH FIRST`。
+- 新增纯 C++17 `perception_decision_cpp`：按 REP-103 坐标将 Tag36h11 ID 0/1/2 与 N10 几何聚类
+  进行角度关联，多目标严格选择雷达实测距离最近者，并发布 `TARGET_SCORE` 给现有串口编码器。
+- 融合决策加入 Tag/雷达独立超时、消息时间差、距离、聚类点数、角度门限及连续稳定帧检查；
+  无匹配时固定 50 Hz 发布 `TARGET_NONE`，禁止陈旧目标继续驱动车辆。
+- 串口语义、编码和写队列改为 Reliable + KeepLast(1)，正式启动默认关闭模拟器；只有显式设置
+  `USE_TARGET_SIMULATOR=1` 才进入台架模拟模式。
+- 将用户新增的 `lidar_runtime.launch.xml` 纳入 bringup，统一启动 N10、健康监视、外墙恢复和台上
+  几何目标节点；统一 `sensors.launch.xml` 同步加入雷达感知和融合开关。
+- 修复雷达聚类 `point_count` 向 `uint16` 转换前未饱和的问题，并更新 Kilted 现代 CMake 目标链接。
+- 谨慎清理 Pi 5 上可重建的旧 colcon build/log、无引用缓存、Firefox 缓存、停止容器、悬空构建
+  层和未使用 Jazzy/hello-world 镜像；源码、Git、ROS 2 install、当前 Kilted/OpenCV 镜像均保留。
 
 ### Safety
 

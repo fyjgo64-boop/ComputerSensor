@@ -8,6 +8,8 @@
   <arg name="use_stm32_target_encoder" default="true"/>
   <arg name="use_target_simulator" default="false"/>
   <arg name="use_lidar_monitor" default="true"/>
+  <arg name="use_lidar_perception" default="true"/>
+  <arg name="use_perception_decision" default="true"/>
   <arg name="show_apriltag_window" default="false"/>
 
   <node if="$(var use_camera)" pkg="usb_camera_cpp" exec="usb_camera_node"
@@ -15,7 +17,7 @@
     <param from="$(var params_file)"/>
   </node>
 
-  <node pkg="apriltag_detector_cpp" exec="apriltag_detector_node"
+  <node if="$(var use_camera)" pkg="apriltag_detector_cpp" exec="apriltag_detector_node"
         name="apriltag_detector" output="screen">
     <param from="$(var params_file)"/>
     <param name="show_window" value="$(var show_apriltag_window)"/>
@@ -36,6 +38,11 @@
     <param from="$(var params_file)"/>
   </node>
 
+  <node if="$(var use_perception_decision)" pkg="perception_decision_cpp"
+        exec="perception_decision_node" name="perception_decision" output="screen">
+    <param from="$(var params_file)"/>
+  </node>
+
   <node if="$(var use_lidar_driver)" pkg="lslidar_driver"
         exec="lslidar_driver_node" name="lslidar_driver_node" output="screen">
     <param from="$(var lidar_params_file)"/>
@@ -44,5 +51,15 @@
   <node if="$(var use_lidar_monitor)" pkg="lidar_monitor_cpp"
         exec="lidar_monitor_node" name="lidar_monitor" output="screen">
     <param from="$(var params_file)"/>
+  </node>
+
+  <node if="$(var use_lidar_perception)" pkg="lidar_perception_cpp"
+        exec="recovery_wall_detector" name="recovery_wall_detector" output="screen">
+    <param from="$(find-pkg-share lidar_perception_cpp)/config/lidar.yaml"/>
+  </node>
+
+  <node if="$(var use_lidar_perception)" pkg="lidar_perception_cpp"
+        exec="platform_object_detector" name="platform_object_detector" output="screen">
+    <param from="$(find-pkg-share lidar_perception_cpp)/config/lidar.yaml"/>
   </node>
 </launch>

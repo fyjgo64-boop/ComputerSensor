@@ -124,3 +124,12 @@ diff 共同约束。
 - [ROS 2 Kilted `rclcpp::SensorDataQoS` 官方 API](https://docs.ros.org/en/ros2_packages/kilted/api/rclcpp/generated/classrclcpp_1_1SensorDataQoS.html)：
   传感器 QoS 默认 Best Effort、Volatile、KeepLast(5)。本工程保留标准兼容性但显式收紧为
   KeepLast(1)，保证雷达计算繁忙时舍弃旧帧，而不是积累控制延迟。
+- [ROS REP-103 坐标约定](https://www.ros.org/reps/rep-0103.html)：机器人本体坐标采用 x 前、y 左、
+  z 上，正偏航为逆时针；相机 `_optical` 坐标采用 z 前、x 右、y 下。融合节点据此把相机 Tag
+  方位换算为左正右负的 `base_link` 方位。
+- [ROS 2 Kilted QoS 指南](https://docs.ros.org/en/kilted/Concepts/Intermediate/About-Quality-of-Service-Settings.html)：
+  Keep Last/history depth 控制中间件队列，Reliable 要求消息送达。本工程对 50 Hz 控制语义链使用
+  Reliable + KeepLast(1)，既保持交付语义又不积压旧目标。
+- [ROS 2 Kilted 构建系统](https://docs.ros.org/en/kilted/Concepts/Advanced/About-Build-System.html)：
+  ROS 2 以含 `package.xml` 的包作为软件单元，C++ 通常使用 CMake/ament，colcon 根据包清单和依赖
+  构建工作区。本工程新增决策功能保持独立 `ament_cmake` 包、显式依赖、安装目标和 gtest/lint。

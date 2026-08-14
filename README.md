@@ -20,6 +20,8 @@ TAG36H11、STM32 Linux POSIX 串口和镭神 N10 USB 雷达。所有项目节点
 - `lidar_perception_cpp`：将 `/scan` 转换到机器人平面坐标；台上使用自适应跳变聚类和 PCA
   排除长直墙，发布非墙体几何目标；台下使用 Split-and-Merge/TLS 拟合外墙，结合 3.8 m 场地、
   2.4 m 平台和机器人包络，发布平台状态、墙距、对墙角误差、旋转安全和倒车登台位置有效性。
+- `perception_decision_cpp`：将 Tag36h11 ID 0/1/2 与雷达几何聚类按方位关联，同时出现多个可推
+  箱子时严格按雷达实测距离选择最近者；以 50 Hz 发布安全失效的 `TargetInfo`，正式接入串口编码器。
 - `computer_sensor_interfaces`：项目消息接口。
 - `computer_sensor_bringup`：统一 XML launch 和 YAML 参数。
 
@@ -165,9 +167,21 @@ docker exec computer-sensor-stm32-link bash -lc \
    ros2 topic echo /perception/target_info --once; ros2 topic hz /serial/tx'
 ```
 
-当前模拟节点按 50 Hz 发布 `TargetInfo`，编码器生成唯一的 12 字节 `TARGET_INFO` 并交给 Linux
-串口桥。正式接入时只替换 `/perception/target_info` 发布者，STM32 协议不变。详见
+默认由正式融合节点按 50 Hz 发布 `TargetInfo`，编码器生成唯一的 12 字节 `TARGET_INFO` 并交给
+Linux 串口桥；无匹配或任一传感器超时会发送 `TARGET_NONE`，不沿用旧目标。仅台架测试时使用
+`USE_TARGET_SIMULATOR=1 ./scripts/start_stm32_link.sh`。详见
+[`docs/PERCEPTION_DECISION.md`](docs/PERCEPTION_DECISION.md) 和
 [`docs/TARGET_INFO_PROTOCOL.md`](docs/TARGET_INFO_PROTOCOL.md)。
+
+装车正式运行（相机、N10、雷达感知、融合决策、串口一次启动）：
+
+```bash
+cd ~/ComputerSensor
+./scripts/start_sensor_fusion.sh
+docker logs -f computer-sensor-fusion
+```
+
+脚本会先唯一识别 N10，并拒绝 STM32 与 N10 指向同一字符设备；正式模式不会启动目标模拟器。
 
 厂商 `N10_V1.0` 分支只声明在 Ubuntu 20.04/ROS 2 Foxy 测试过；本项目对 Kilted 的兼容性
 必须以 Pi 上实际 `colcon build` 和 `/scan` 数据验收为准，不把源码审查等同于实机验证。
