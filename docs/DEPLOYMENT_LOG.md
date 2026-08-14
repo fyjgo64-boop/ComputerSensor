@@ -266,3 +266,8 @@
   `126 tests, 0 errors, 0 failures, 15 skipped`。
 - 树莓派实机启动完整正式栈后依次验证 `-1 -> 0 -> 1 -> 2 -> -1` 均设置成功；非法值 `9`
   被节点以 `excluded_tag_id must be -1, 0, 1, or 2` 明确拒绝，最终值保持 `-1`。
+- 同一正式栈中 `linux_serial_bridge_node` 的文件描述符真实指向 `/dev/ttyAMA0`，运行日志确认
+  `115200 baud (8none1)`；编码器以约 49.99--50.03 Hz 发布 12 字节 `/serial/tx`。现场无有效
+  TAG/雷达匹配时实测语义为 `TARGET_NONE`，示例帧为
+  `A5 5A 10 A9 00 00 00 FF FF 00 00 4F`，没有注入会驱动车辆的模拟目标。此次 STM32 未连接，
+  因此只确认 Pi 端 UART 与帧发送正确，不把它记录成 STM32 接收验证。
