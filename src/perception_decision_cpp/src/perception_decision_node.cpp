@@ -312,7 +312,9 @@ private:
     const bool same_target =
       last_target_class_ && candidate->target_class == *last_target_class_ &&
       candidate->tag_id == last_tag_id_ && candidate->lidar_id == last_lidar_id_;
-    if (!is_target_aligned(candidate->bearing_rad, push_ready_max_bearing_rad_)) {
+    if (candidate->target_class == TargetClass::kAvoid ||
+      !is_target_aligned(candidate->bearing_rad, push_ready_max_bearing_rad_))
+    {
       stable_count_ = 0U;
     } else if (same_target) {
       stable_count_ = std::min(stable_count_ + 1U, stable_frames_required_);
@@ -368,7 +370,9 @@ private:
       const std::int32_t distance = static_cast<std::int32_t>(
         std::lround(match_->distance_m * 1000.0));
       output.target = match_->target_class == TargetClass::kOpponent ?
-        TargetInfo::TARGET_OPPONENT : TargetInfo::TARGET_SCORE;
+        TargetInfo::TARGET_OPPONENT :
+        (match_->target_class == TargetClass::kAvoid ?
+        TargetInfo::TARGET_AVOID : TargetInfo::TARGET_SCORE);
       output.bearing_deg = static_cast<std::int16_t>(std::clamp(bearing, -180, 180));
       output.distance_mm = static_cast<std::uint16_t>(
         std::clamp(distance, 0, static_cast<std::int32_t>(kUnknownDistanceMm - 1U)));
@@ -377,14 +381,17 @@ private:
         TargetInfo::FLAG_TARGET_VALID |
         TargetInfo::FLAG_BEARING_VALID |
         TargetInfo::FLAG_DISTANCE_VALID);
-      if (stable_count_ >= stable_frames_required_) {
+      if (match_->target_class != TargetClass::kAvoid &&
+        stable_count_ >= stable_frames_required_)
+      {
         output.flags = static_cast<std::uint8_t>(
           output.flags | TargetInfo::FLAG_TARGET_STABLE);
       }
       RCLCPP_INFO_THROTTLE(
         get_logger(), *get_clock(), 1000,
         "%s tag=%d cluster=%d bearing=%ddeg distance=%umm width=%.3fm confidence=%u stable=%s",
-        output.target == TargetInfo::TARGET_OPPONENT ? "OPPONENT" : "SCORE",
+        output.target == TargetInfo::TARGET_OPPONENT ? "OPPONENT" :
+        (output.target == TargetInfo::TARGET_AVOID ? "AVOID" : "SCORE"),
         match_->tag_id, match_->lidar_id, output.bearing_deg,
         static_cast<unsigned int>(output.distance_mm),
         match_->lidar_width_m,

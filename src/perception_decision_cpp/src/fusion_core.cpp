@@ -43,6 +43,35 @@ bool match_is_better(const FusionMatch & candidate, const FusionMatch & current)
   return candidate.tag_id < current.tag_id;
 }
 
+int target_safety_priority(const TargetClass target_class)
+{
+  switch (target_class) {
+    case TargetClass::kAvoid:
+      return 0;
+    case TargetClass::kScore:
+      return 1;
+    case TargetClass::kOpponent:
+    default:
+      return 2;
+  }
+}
+
+bool overall_match_is_better(const FusionMatch & candidate, const FusionMatch & current)
+{
+  if (candidate.distance_m < current.distance_m - kComparisonTolerance) {
+    return true;
+  }
+  if (candidate.distance_m > current.distance_m + kComparisonTolerance) {
+    return false;
+  }
+  const int candidate_priority = target_safety_priority(candidate.target_class);
+  const int current_priority = target_safety_priority(current.target_class);
+  if (candidate_priority != current_priority) {
+    return candidate_priority < current_priority;
+  }
+  return match_is_better(candidate, current);
+}
+
 bool valid_cluster(const LidarObservation & cluster, const FusionConfig & config)
 {
   return std::isfinite(cluster.bearing_rad) && std::isfinite(cluster.distance_m) &&
@@ -148,50 +177,56 @@ std::optional<FusionMatch> select_nearest_target(
 {
   const auto score = select_nearest_fused_target(
     allowed_score_tags, clusters, fusion_config);
-  if (!opponent_config.enabled) {
-    return score;
-  }
-  if (opponent_config.min_lidar_points < 1) {
-    return score;
+
+  std::set<std::int32_t> allowed_tag_ids;
+  for (const auto & tag : allowed_score_tags) {
+    allowed_tag_ids.insert(tag.id);
   }
 
   std::set<std::int32_t> tagged_cluster_ids;
-  for (const auto & match : associate_tags_to_lidar(
-      all_detected_tags, clusters, fusion_config))
-  {
+  std::optional<FusionMatch> avoid;
+  for (auto match : associate_tags_to_lidar(all_detected_tags, clusters, fusion_config)) {
     tagged_cluster_ids.insert(match.lidar_id);
+    if (allowed_tag_ids.count(match.tag_id) == 0U) {
+      match.target_class = TargetClass::kAvoid;
+      if (!avoid || match_is_better(match, *avoid)) {
+        avoid = match;
+      }
+    }
   }
 
   std::optional<FusionMatch> opponent;
-  for (const auto & cluster : clusters) {
-    if (!valid_cluster(cluster, fusion_config) ||
-      cluster.point_count < opponent_config.min_lidar_points ||
-      tagged_cluster_ids.count(cluster.id) != 0U)
-    {
-      continue;
-    }
-    const FusionMatch candidate{
-      TargetClass::kOpponent,
-      -1,
-      cluster.id,
-      normalize_angle(cluster.bearing_rad),
-      cluster.distance_m,
-      cluster.width_m,
-      0.0,
-      false,
-      cluster.point_count};
-    if (!opponent || match_is_better(candidate, *opponent)) {
-      opponent = candidate;
+  if (opponent_config.enabled && opponent_config.min_lidar_points >= 1) {
+    for (const auto & cluster : clusters) {
+      if (!valid_cluster(cluster, fusion_config) ||
+        cluster.point_count < opponent_config.min_lidar_points ||
+        tagged_cluster_ids.count(cluster.id) != 0U)
+      {
+        continue;
+      }
+      const FusionMatch candidate{
+        TargetClass::kOpponent,
+        -1,
+        cluster.id,
+        normalize_angle(cluster.bearing_rad),
+        cluster.distance_m,
+        cluster.width_m,
+        0.0,
+        false,
+        cluster.point_count};
+      if (!opponent || match_is_better(candidate, *opponent)) {
+        opponent = candidate;
+      }
     }
   }
 
-  if (!score) {
-    return opponent;
+  std::optional<FusionMatch> selected;
+  for (const auto & candidate : {avoid, score, opponent}) {
+    if (candidate && (!selected || overall_match_is_better(*candidate, *selected))) {
+      selected = candidate;
+    }
   }
-  if (!opponent) {
-    return score;
-  }
-  return opponent->distance_m < score->distance_m - kComparisonTolerance ? opponent : score;
+  return selected;
 }
 
 }  // namespace perception_decision_cpp

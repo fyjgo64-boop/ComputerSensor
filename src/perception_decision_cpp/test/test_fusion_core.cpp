@@ -103,13 +103,31 @@ TEST(FusionCore, SelectsNearestRadarOnlyOpponent)
   EXPECT_NEAR(result->lidar_width_m, 0.32, 1.0e-9);
 }
 
-TEST(FusionCore, NeverReclassifiesAnExcludedTagBoxAsOpponent)
+TEST(FusionCore, MarksAnExcludedTagBoxAsAvoid)
 {
   const std::vector<perception_decision_cpp::TagObservation> all_tags{{2, 0.1, true}};
   const std::vector<perception_decision_cpp::LidarObservation> clusters{
     {7, 0.1, 0.7, 0.30, 9}};
-  EXPECT_FALSE(perception_decision_cpp::select_nearest_target(
-      {}, all_tags, clusters, default_config(), default_opponent_config()).has_value());
+  const auto result = perception_decision_cpp::select_nearest_target(
+    {}, all_tags, clusters, default_config(), default_opponent_config());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(result->target_class, perception_decision_cpp::TargetClass::kAvoid);
+  EXPECT_EQ(result->tag_id, 2);
+  EXPECT_EQ(result->lidar_id, 7);
+}
+
+TEST(FusionCore, NearestForbiddenTagTakesSafetyPriority)
+{
+  const std::vector<perception_decision_cpp::TagObservation> allowed_tags{{0, -0.2, true}};
+  const std::vector<perception_decision_cpp::TagObservation> all_tags{
+    {0, -0.2, true}, {2, 0.1, true}};
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {3, -0.2, 1.0, 0.25, 8}, {4, 0.1, 0.6, 0.25, 8}};
+  const auto result = perception_decision_cpp::select_nearest_target(
+    allowed_tags, all_tags, clusters, default_config(), default_opponent_config());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(result->target_class, perception_decision_cpp::TargetClass::kAvoid);
+  EXPECT_EQ(result->lidar_id, 4);
 }
 
 TEST(FusionCore, ChoosesNearestAcrossScoreBoxAndOpponent)

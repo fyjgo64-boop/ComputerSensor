@@ -292,3 +292,31 @@
   RViz 均在运行。现场实际 `/lidar/objects` 为空，因此安全输出 `TARGET_NONE`；实测 `/scan`
   约 10.58 Hz、相机约 14.36 Hz、Tag 约 8.26 Hz、决策约 50.18 Hz、串口帧约 50.00 Hz，温度
   56.5°C、`get_throttled=0x0`。STM32 仍未连接，只确认树莓派正确发送，不记录接收成功。
+
+## 2026-08-15 禁撞 TAG 显式避让与 STM32 联动
+
+- 融合目标类别新增 `kAvoid`：被现场排除的 TAG 仍与雷达聚类关联，但现在输出
+  `TARGET_AVOID=3`，不再输出可能令 STM32 恢复巡台前进的 `TARGET_NONE`。
+- 禁撞目标永不设置 stable；STM32 根据方位朝相反方向转开。可推 Tag 箱和无 Tag 对手仍须进入
+  ±8° 且连续 3 次确认后才允许推进。
+- 禁撞箱、可推箱、无 Tag 对手统一按雷达距离选择最近物体；距离相等时安全优先级为
+  禁撞箱 > 可推箱 > 对手。
+- 新增融合核心测试，覆盖“排除 Tag 明确输出避让”和“最近物体是禁撞 Tag 时优先避让”。
+
+### 树莓派 5 与 STM32G474 实线联调
+
+- Pi 5 上的正式设备分工保持不变：N10 为 USB-A `/dev/ttyACM0`，摄像头为 `/dev/video0`，
+  STM32 使用 RP1 GPIO14/15 对应的 `/dev/ttyAMA0`；GPIO14 pinmux 为 `TXD0`。
+- 使用已构建的 Kilted/OpenCV 4.10 容器与 Linux `termios` 串口桥，在 STM32 保持
+  `WAIT_START` 的安全状态下，以 50 Hz 依次发送三种目标。CMSIS-DAP 在每组 3 秒后读取 STM32
+  RAM，均得到 `valid_frame_count=150`，CRC、格式和序号间隙错误为 0：
+  - `TARGET_OPPONENT, -32 deg, 780 mm, confidence=94, stable=1` → 动作 3（右转）；
+  - `TARGET_OPPONENT, 0 deg, 600 mm, confidence=90, stable=1` → 动作 4（推进）；
+  - `TARGET_AVOID, +20 deg, 500 mm, confidence=90` → 动作 6（向右避让）。
+- 以上结果证明数据真实经过 Pi GPIO14 → STM32 PB11，且“先转向最近目标、对准且非禁撞目标后
+  才推进、禁撞 Tag 反向避让”已经贯通 ROS 2 编码、物理 UART、STM32 解码和比赛决策层。
+- 临时断点/观察 hook 只存在于 PC 的隔离副本；随后重新烧录不含测试代码的正式固件并得到
+  `Erase Done / Programming Done / Verify OK`。
+- 正式全栈恢复后，9 个 C++ 业务节点和 RViz2 持续运行；N10 `/scan` 实测约 9.99 Hz，相机
+  约 19.73 Hz，串口桥打开 `/dev/ttyAMA0 @ 115200 8N1`。当时平台状态为 `UNKNOWN`，正式融合
+  正确输出 `TARGET_NONE`，没有以模拟目标驱动车辆。

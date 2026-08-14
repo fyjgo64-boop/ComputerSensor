@@ -55,7 +55,8 @@ struct OpponentConfig
 enum class TargetClass : std::uint8_t
 {
   kScore,
-  kOpponent
+  kOpponent,
+  kAvoid
 };
 
 struct FusionMatch
