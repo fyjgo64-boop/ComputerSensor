@@ -30,10 +30,13 @@ TAG 的对手机器人，最终生成现有
   无法验证目标是否不超过 4 kg。
 - 现场排除的 TAG 仍参加“箱子占用”关联，因此不会作为 `TARGET_SCORE`，也不会误分类为对手。
 - `TARGET_SCORE` 与 `TARGET_OPPONENT` 候选统一按雷达距离选最近者；等距时优先语义明确的 TAG 箱。
+- 目标超过正前方 `push_ready_max_bearing_deg` 时保持 valid/bearing/distance，但不设置 stable，供
+  STM32 只做转向；进入门限并连续确认后才设置 stable。若转向后识别出被排除 TAG，立即清空旧
+  匹配，不能取得 stable。
 
 默认参数：角度门限 12°、距离 0.12–4.5 m、至少 3 个雷达点、Tag/雷达各 250 ms 超时、
-两消息时间差不超过 150 ms、连续 3 对相同目标才设置 stable 位。输出固定 50 Hz、QoS 为
-Reliable + KeepLast(1)，防止串口发送积压的历史决策。
+两消息时间差不超过 150 ms、可推对准门限 8°、门限内连续 3 次新鲜融合更新才设置 stable 位。输出
+固定 50 Hz、QoS 为 Reliable + KeepLast(1)，防止串口发送积压的历史决策。
 
 ## 运行
 
@@ -76,6 +79,8 @@ USE_TARGET_SIMULATOR=1 ./scripts/start_stm32_link.sh
 3. 实测 N10 相对 `base_link` 的 `lidar_x/y/yaw_offset`。
 4. 用放在已知角度和距离处的 120 mm Tag 箱验证角度符号、距离和关联门限。
 5. 遮住 Tag、拔掉或阻挡雷达分别验证 250 ms 后输出立即变成安全的 `TARGET_NONE`。
+6. STM32 只能在 target 为 `TARGET_SCORE`/`TARGET_OPPONENT`、valid/stable 均为 1 且自身底盘安全
+   条件满足时进入推进行为；stable 为 0 时只允许按 bearing 转向。
 
 未完成这些标定时，软件能安全地运行和拒绝陈旧数据，但不能声称方位具有比赛所需精度。
 ## 现场动态排除 TAG

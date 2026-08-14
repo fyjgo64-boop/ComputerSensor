@@ -73,6 +73,8 @@ struct FusionMatch
 
 double normalize_angle(double angle_rad);
 
+bool is_target_aligned(double bearing_rad, double max_abs_bearing_rad);
+
 std::optional<FusionMatch> select_nearest_fused_target(
   const std::vector<TagObservation> & tags,
   const std::vector<LidarObservation> & clusters,

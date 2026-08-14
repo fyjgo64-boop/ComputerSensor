@@ -29,7 +29,7 @@ linux_serial_bridge ── /dev/ttyAMA0 ── GPIO14/TX ── STM32 USART3/RX
 | 5–6 | BEARING | 2 | `int16` 小端，角度；左正右负，合法范围 `[-180, 180]` |
 | 7–8 | DISTANCE | 2 | `uint16` 小端，毫米；未知为 `0xFFFF` |
 | 9 | CONFIDENCE | 1 | `0..100` |
-| 10 | FLAGS | 1 | bit0 目标、bit1 方位、bit2 距离、bit3 稳定，bit4..7 必须为 0 |
+| 10 | FLAGS | 1 | bit0 目标、bit1 方位、bit2 距离、bit3 已对准且可推确认，bit4..7 必须为 0 |
 | 11 | CRC8 | 1 | 覆盖字节 0..10 |
 
 CRC 采用项目固定参数：CRC-8/SMBUS，`poly=0x07`、`init=0x00`、`refin=false`、
@@ -56,6 +56,9 @@ A5 5A 10 37 01 E0 FF 0C 03 5E 0F 2A
 - 未与任何 TAG（包括现场排除的 TAG）关联的有效非墙体、非杂波雷达聚类发布
   `TARGET_OPPONENT`。雷达安装高度可能只看到局部轮廓，因此不以完整 300 mm 宽度为硬门限；
   二维雷达不能验证重量。得分箱和对手同时出现时仍选择实测距离最近者。
+- 最近物体偏离正前方超过 8° 时 flags 为 `0x07`，STM32 只能依据 bearing 转向；进入 8° 并连续
+  3 次新鲜融合更新确认仍不是被排除 TAG 后，才置 bit3，flags 变为 `0x0F`。转向后若识别出被排除
+  TAG，立即撤销该目标。STM32 还必须结合自身底盘安全条件，不能把单独的 target 类型当作推车命令。
 - 任一传感器超时、时间不同步或没有有效匹配时，持续发布 `TARGET_NONE`，距离为 `0xFFFF`，
   flags 为 0；不会沿用旧目标。
 - `simulated=false`。只有设置 `USE_TARGET_SIMULATOR=1` 的台架测试才启用模拟发布器；此时必须

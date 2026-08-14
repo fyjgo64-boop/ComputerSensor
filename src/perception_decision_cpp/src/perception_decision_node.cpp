@@ -58,6 +58,8 @@ public:
     fusion_config_.max_distance_m = declare_parameter<double>("max_lidar_distance_m", 4.5);
     const int min_points = declare_parameter<int>("min_lidar_points", 3);
     const int stable_frames = declare_parameter<int>("stable_frames", 3);
+    push_ready_max_bearing_rad_ = degrees_to_radians(
+      declare_parameter<double>("push_ready_max_bearing_deg", 8.0));
     pose_base_confidence_ = declare_parameter<int>("pose_base_confidence", 85);
     fallback_base_confidence_ = declare_parameter<int>("fallback_base_confidence", 60);
     opponent_base_confidence_ = declare_parameter<int>("opponent_base_confidence", 60);
@@ -91,10 +93,11 @@ public:
     RCLCPP_INFO(
       get_logger(),
       "Fusion ready: tags=%s lidar=%s output=%s rate=%.1fHz gate=%.1fdeg "
-      "opponent_min_points=%u",
+      "opponent_min_points=%u push_ready_gate=%.1fdeg",
       tag_topic_.c_str(), lidar_topic_.c_str(), output_topic_.c_str(), output_rate_hz_,
       radians_to_degrees(fusion_config_.max_angular_error_rad),
-      static_cast<unsigned int>(opponent_config_.min_lidar_points));
+      static_cast<unsigned int>(opponent_config_.min_lidar_points),
+      radians_to_degrees(push_ready_max_bearing_rad_));
     RCLCPP_WARN(
       get_logger(),
       "Uncalibrated tag bearing uses configured camera_horizontal_fov_deg=%.1f; calibrate camera "
@@ -135,7 +138,9 @@ private:
     const bool valid_association_gate =
       std::isfinite(association_gate) && association_gate > 0.0 && association_gate <= kPi;
     const bool valid_angles =
-      std::isfinite(camera_yaw_offset_rad_) && valid_camera_fov && valid_association_gate;
+      std::isfinite(camera_yaw_offset_rad_) && valid_camera_fov && valid_association_gate &&
+      std::isfinite(push_ready_max_bearing_rad_) && push_ready_max_bearing_rad_ >= 0.0 &&
+      push_ready_max_bearing_rad_ <= fusion_config_.max_angular_error_rad;
     const bool valid_distances =
       std::isfinite(fusion_config_.min_distance_m) &&
       std::isfinite(fusion_config_.max_distance_m) &&
@@ -304,9 +309,12 @@ private:
       reset_tracking();
       return;
     }
-    if (last_target_class_ && candidate->target_class == *last_target_class_ &&
-      candidate->tag_id == last_tag_id_ && candidate->lidar_id == last_lidar_id_)
-    {
+    const bool same_target =
+      last_target_class_ && candidate->target_class == *last_target_class_ &&
+      candidate->tag_id == last_tag_id_ && candidate->lidar_id == last_lidar_id_;
+    if (!is_target_aligned(candidate->bearing_rad, push_ready_max_bearing_rad_)) {
+      stable_count_ = 0U;
+    } else if (same_target) {
       stable_count_ = std::min(stable_count_ + 1U, stable_frames_required_);
     } else {
       stable_count_ = 1U;
@@ -398,6 +406,7 @@ private:
   double max_pair_skew_s_{0.15};
   double camera_yaw_offset_rad_{0.0};
   double camera_horizontal_fov_rad_{0.0};
+  double push_ready_max_bearing_rad_{0.0};
   FusionConfig fusion_config_;
   OpponentConfig opponent_config_;
   int pose_base_confidence_{85};

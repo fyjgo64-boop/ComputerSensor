@@ -15,6 +15,7 @@
 #include <gtest/gtest.h>
 
 #include <cmath>
+#include <limits>
 #include <vector>
 
 #include "perception_decision_cpp/fusion_core.hpp"
@@ -143,4 +144,15 @@ TEST(FusionCore, AcceptsPartialOpponentProfileButRejectsPointNoise)
     {}, {}, clusters, default_config(), default_opponent_config());
   ASSERT_TRUE(result.has_value());
   EXPECT_EQ(result->lidar_id, 2);
+}
+
+TEST(FusionCore, PushAlignmentRequiresFiniteBearingInsideGate)
+{
+  constexpr double gate = 8.0 * kPi / 180.0;
+  EXPECT_TRUE(perception_decision_cpp::is_target_aligned(0.0, gate));
+  EXPECT_TRUE(perception_decision_cpp::is_target_aligned(gate, gate));
+  EXPECT_TRUE(perception_decision_cpp::is_target_aligned(-gate, gate));
+  EXPECT_FALSE(perception_decision_cpp::is_target_aligned(9.0 * kPi / 180.0, gate));
+  EXPECT_FALSE(perception_decision_cpp::is_target_aligned(
+      std::numeric_limits<double>::quiet_NaN(), gate));
 }

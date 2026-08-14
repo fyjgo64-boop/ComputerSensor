@@ -105,6 +105,16 @@ double normalize_angle(const double angle_rad)
   return std::remainder(angle_rad, kTwoPi);
 }
 
+bool is_target_aligned(const double bearing_rad, const double max_abs_bearing_rad)
+{
+  if (!std::isfinite(bearing_rad) || !std::isfinite(max_abs_bearing_rad) ||
+    max_abs_bearing_rad < 0.0)
+  {
+    return false;
+  }
+  return std::abs(normalize_angle(bearing_rad)) <= max_abs_bearing_rad;
+}
+
 std::optional<FusionMatch> select_nearest_fused_target(
   const std::vector<TagObservation> & tags,
   const std::vector<LidarObservation> & clusters,

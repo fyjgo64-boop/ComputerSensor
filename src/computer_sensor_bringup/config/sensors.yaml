@@ -43,6 +43,8 @@ perception_decision:
     min_lidar_distance_m: 0.12
     max_lidar_distance_m: 4.5
     min_lidar_points: 3
+    # STABLE is push-ready only after the selected target remains near straight ahead.
+    push_ready_max_bearing_deg: 8.0
     stable_frames: 3
     pushable_tag_ids: [0, 1, 2]
     # Runtime control: -1 keeps all targets; 0/1/2 excludes exactly that Tag ID.
