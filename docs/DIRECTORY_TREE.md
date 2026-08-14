@@ -83,7 +83,7 @@ ComputerSensor/
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   └── src/linux_serial_bridge_node.cpp
-    ├── perception_decision_cpp/         # Tag + 雷达关联、近目标优先及动态排除
+    ├── perception_decision_cpp/         # Tag 箱 + 雷达对手、跨类别近目标及动态排除
     │   ├── CMakeLists.txt
     │   ├── package.xml
     │   ├── include/perception_decision_cpp/fusion_core.hpp

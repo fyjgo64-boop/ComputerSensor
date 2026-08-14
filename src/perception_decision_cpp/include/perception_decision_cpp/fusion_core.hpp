@@ -34,6 +34,7 @@ struct LidarObservation
   std::int32_t id{0};
   double bearing_rad{0.0};
   double distance_m{0.0};
+  double width_m{0.0};
   std::uint16_t point_count{0};
 };
 
@@ -45,12 +46,26 @@ struct FusionConfig
   std::uint16_t min_lidar_points{0};
 };
 
+struct OpponentConfig
+{
+  bool enabled{true};
+  std::uint16_t min_lidar_points{3};
+};
+
+enum class TargetClass : std::uint8_t
+{
+  kScore,
+  kOpponent
+};
+
 struct FusionMatch
 {
+  TargetClass target_class{TargetClass::kScore};
   std::int32_t tag_id{0};
   std::int32_t lidar_id{0};
   double bearing_rad{0.0};
   double distance_m{0.0};
+  double lidar_width_m{0.0};
   double angular_error_rad{0.0};
   bool tag_pose_bearing_valid{false};
   std::uint16_t lidar_point_count{0};
@@ -62,6 +77,13 @@ std::optional<FusionMatch> select_nearest_fused_target(
   const std::vector<TagObservation> & tags,
   const std::vector<LidarObservation> & clusters,
   const FusionConfig & config);
+
+std::optional<FusionMatch> select_nearest_target(
+  const std::vector<TagObservation> & allowed_score_tags,
+  const std::vector<TagObservation> & all_detected_tags,
+  const std::vector<LidarObservation> & clusters,
+  const FusionConfig & fusion_config,
+  const OpponentConfig & opponent_config);
 
 }  // namespace perception_decision_cpp
 

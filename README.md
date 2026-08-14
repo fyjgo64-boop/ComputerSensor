@@ -77,6 +77,24 @@ GUI、轮询线程或 ROS 节点，因此空闲资源占用为零。参数改变
 `src/computer_sensor_bringup/config/sensors.yaml` 中的 `excluded_tag_id`：`-1` 表示全部允许，
 `0/1/2` 表示排除对应 ID。除这四个值外的输入会被节点拒绝。
 
+## 雷达单独识别对手机器人
+
+场上另有标称 300×300 mm、重量不超过 4 kg 的对手机器人。重量无法由二维雷达测量；并且受 N10
+安装高度影响，扫描平面可能只截到机身的一小段，因此决策层不要求看到完整 300 mm 宽度。
+
+`platform_object_detector` 已配置 `require_platform_state: true`：只有
+`/lidar/platform_state=true`（确认车辆在台面上）才输出聚类；状态未知或未上台时输出空数组。上台后
+它先剔除墙体、过小杂波、量程外数据和点数不足聚类，剩余每个有效聚类都进入目标决策：
+
+1. 所有可见 TAG 0/1/2 都先和雷达聚类做角度关联，用于标记“这是 TAG 箱子”。
+2. 现场排除的 TAG 不参与得分目标选择，但对应聚类仍保留箱子标记，不会误报为对手。
+3. 剩余未关联 TAG 的有效非墙体、非杂波聚类全部作为 `TARGET_OPPONENT` 候选。
+4. 可推 TAG 箱为 `TARGET_SCORE`；对手机器人与允许的 TAG 箱同时存在时，选择雷达距离最近者。
+
+默认至少要求 3 个雷达点，并沿用量程、消息时间差、250 ms 超时和连续 3 帧稳定保护。由于这个
+判定依赖“场上除 TAG 箱、墙和杂波外的有效物体就是对手机器人”的比赛环境假设，正式比赛前必须
+用真实安装高度测试 `lidar.yaml` 的聚类与杂波参数。
+
 ## 常用检查命令
 
 PiOS 终端中的 `ros2` 是进入 Kilted 容器的轻量代理；不要 source 主机上失效的
@@ -155,7 +173,7 @@ N10 USB -> lslidar_driver -> lidar_perception_cpp ----------+-> perception_decis
                                                                -> /dev/ttyAMA0 -> STM32 USART3
 ```
 
-没有有效匹配、传感器超时或刚改变 TAG 排除设置时，融合节点以 50 Hz 发送安全的
+没有有效候选、传感器超时或刚改变 TAG 排除设置时，融合节点以 50 Hz 发送安全的
 `TARGET_NONE`，不会沿用陈旧目标。
 
 ## 项目结构
@@ -181,7 +199,7 @@ ComputerSensor/
 │   ├── apriltag_detector_cpp/         # TAG36H11 0/1/2 检测
 │   ├── lidar_monitor_cpp/             # LaserScan 健康监视
 │   ├── lidar_perception_cpp/          # 聚类、平台/墙体几何
-│   ├── perception_decision_cpp/       # Tag+雷达融合及动态排除
+│   ├── perception_decision_cpp/       # Tag 箱、雷达对手融合及动态排除
 │   ├── stm32_link_cpp/                # 12 字节 TARGET_INFO 编码
 │   ├── linux_serial_bridge_cpp/       # POSIX termios/poll 串口
 │   ├── computer_sensor_interfaces/    # ROS 2 自定义消息

@@ -27,6 +27,11 @@ perception_decision_cpp::FusionConfig default_config()
 {
   return {12.0 * kPi / 180.0, 0.12, 4.5, 3};
 }
+
+perception_decision_cpp::OpponentConfig default_opponent_config()
+{
+  return {true, 3};
+}
 }  // namespace
 
 TEST(FusionCore, SelectsNearestLidarAssociatedPushTarget)
@@ -34,7 +39,7 @@ TEST(FusionCore, SelectsNearestLidarAssociatedPushTarget)
   const std::vector<perception_decision_cpp::TagObservation> tags{
     {0, -0.30, false}, {1, 0.20, true}};
   const std::vector<perception_decision_cpp::LidarObservation> clusters{
-    {10, -0.28, 1.20, 10}, {11, 0.18, 0.65, 8}};
+    {10, -0.28, 1.20, 0.25, 10}, {11, 0.18, 0.65, 0.25, 8}};
   const auto result = perception_decision_cpp::select_nearest_fused_target(
     tags, clusters, default_config());
   ASSERT_TRUE(result.has_value());
@@ -47,7 +52,8 @@ TEST(FusionCore, SelectsNearestLidarAssociatedPushTarget)
 TEST(FusionCore, RejectsClusterOutsideAngularGate)
 {
   const std::vector<perception_decision_cpp::TagObservation> tags{{0, 0.0, false}};
-  const std::vector<perception_decision_cpp::LidarObservation> clusters{{5, 0.5, 0.4, 20}};
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {5, 0.5, 0.4, 0.25, 20}};
   EXPECT_FALSE(perception_decision_cpp::select_nearest_fused_target(
     tags, clusters, default_config()).has_value());
 }
@@ -56,7 +62,7 @@ TEST(FusionCore, AssociatesAcrossPlusMinusPiBoundary)
 {
   const std::vector<perception_decision_cpp::TagObservation> tags{{0, kPi - 0.04, true}};
   const std::vector<perception_decision_cpp::LidarObservation> clusters{
-    {7, -kPi + 0.03, 1.0, 5}};
+    {7, -kPi + 0.03, 1.0, 0.25, 5}};
   const auto result = perception_decision_cpp::select_nearest_fused_target(
     tags, clusters, default_config());
   ASSERT_TRUE(result.has_value());
@@ -67,7 +73,7 @@ TEST(FusionCore, RejectsNoiseAndOutOfRangeClusters)
 {
   const std::vector<perception_decision_cpp::TagObservation> tags{{0, 0.0, false}};
   const std::vector<perception_decision_cpp::LidarObservation> clusters{
-    {1, 0.0, 0.5, 2}, {2, 0.0, 5.0, 20}};
+    {1, 0.0, 0.5, 0.25, 2}, {2, 0.0, 5.0, 0.25, 20}};
   EXPECT_FALSE(perception_decision_cpp::select_nearest_fused_target(
     tags, clusters, default_config()).has_value());
 }
@@ -76,9 +82,65 @@ TEST(FusionCore, BreaksEqualRangeTieByAssociationErrorThenTagId)
 {
   const std::vector<perception_decision_cpp::TagObservation> tags{
     {2, 0.05, false}, {1, 0.01, false}};
-  const std::vector<perception_decision_cpp::LidarObservation> clusters{{4, 0.0, 1.0, 10}};
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {4, 0.0, 1.0, 0.25, 10}};
   const auto result = perception_decision_cpp::select_nearest_fused_target(
     tags, clusters, default_config());
   ASSERT_TRUE(result.has_value());
   EXPECT_EQ(result->tag_id, 1);
+}
+
+TEST(FusionCore, SelectsNearestRadarOnlyOpponent)
+{
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {4, -0.2, 1.4, 0.30, 8}, {5, 0.3, 0.8, 0.32, 7}, {6, 0.0, 0.6, 0.10, 2}};
+  const auto result = perception_decision_cpp::select_nearest_target(
+    {}, {}, clusters, default_config(), default_opponent_config());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(result->target_class, perception_decision_cpp::TargetClass::kOpponent);
+  EXPECT_EQ(result->lidar_id, 5);
+  EXPECT_NEAR(result->lidar_width_m, 0.32, 1.0e-9);
+}
+
+TEST(FusionCore, NeverReclassifiesAnExcludedTagBoxAsOpponent)
+{
+  const std::vector<perception_decision_cpp::TagObservation> all_tags{{2, 0.1, true}};
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {7, 0.1, 0.7, 0.30, 9}};
+  EXPECT_FALSE(perception_decision_cpp::select_nearest_target(
+      {}, all_tags, clusters, default_config(), default_opponent_config()).has_value());
+}
+
+TEST(FusionCore, ChoosesNearestAcrossScoreBoxAndOpponent)
+{
+  const std::vector<perception_decision_cpp::TagObservation> tags{{0, -0.2, true}};
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {3, -0.2, 1.2, 0.25, 8}, {4, 0.3, 0.9, 0.30, 8}};
+  const auto result = perception_decision_cpp::select_nearest_target(
+    tags, tags, clusters, default_config(), default_opponent_config());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(result->target_class, perception_decision_cpp::TargetClass::kOpponent);
+  EXPECT_EQ(result->lidar_id, 4);
+}
+
+TEST(FusionCore, PrefersTaggedScoreBoxWhenRangesAreEqual)
+{
+  const std::vector<perception_decision_cpp::TagObservation> tags{{1, -0.2, true}};
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {3, -0.2, 0.9, 0.25, 8}, {4, 0.3, 0.9, 0.08, 4}};
+  const auto result = perception_decision_cpp::select_nearest_target(
+    tags, tags, clusters, default_config(), default_opponent_config());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(result->target_class, perception_decision_cpp::TargetClass::kScore);
+  EXPECT_EQ(result->tag_id, 1);
+}
+
+TEST(FusionCore, AcceptsPartialOpponentProfileButRejectsPointNoise)
+{
+  const std::vector<perception_decision_cpp::LidarObservation> clusters{
+    {1, 0.0, 0.5, 0.02, 2}, {2, 0.1, 0.6, 0.06, 3}};
+  const auto result = perception_decision_cpp::select_nearest_target(
+    {}, {}, clusters, default_config(), default_opponent_config());
+  ASSERT_TRUE(result.has_value());
+  EXPECT_EQ(result->lidar_id, 2);
 }

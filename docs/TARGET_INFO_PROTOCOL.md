@@ -8,7 +8,7 @@
 
 ```text
 AprilTag 0/1/2 ─┐
-                ├─ perception_decision (50 Hz，近目标优先)
+                ├─ perception_decision (50 Hz，跨类别近目标优先)
 雷达几何聚类 ───┘             │ /perception/target_info
                               ▼
 stm32_target_encoder (12-byte TARGET_INFO)
@@ -53,6 +53,9 @@ A5 5A 10 37 01 E0 FF 0C 03 5E 0F 2A
 - 仅 Tag36h11 ID 0/1/2 参与可推目标决策，匹配成功发布 `TARGET_SCORE`。
 - 相机提供目标类别与方位；雷达聚类提供毫米级距离和最终方位，角度门限内做关联。
 - 同时匹配多个可推目标时，以雷达实测距离最近者优先；等距时再比较角度误差和 Tag ID。
+- 未与任何 TAG（包括现场排除的 TAG）关联的有效非墙体、非杂波雷达聚类发布
+  `TARGET_OPPONENT`。雷达安装高度可能只看到局部轮廓，因此不以完整 300 mm 宽度为硬门限；
+  二维雷达不能验证重量。得分箱和对手同时出现时仍选择实测距离最近者。
 - 任一传感器超时、时间不同步或没有有效匹配时，持续发布 `TARGET_NONE`，距离为 `0xFFFF`，
   flags 为 0；不会沿用旧目标。
 - `simulated=false`。只有设置 `USE_TARGET_SIMULATOR=1` 的台架测试才启用模拟发布器；此时必须

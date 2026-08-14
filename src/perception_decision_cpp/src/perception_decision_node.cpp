@@ -58,18 +58,19 @@ public:
     fusion_config_.max_distance_m = declare_parameter<double>("max_lidar_distance_m", 4.5);
     const int min_points = declare_parameter<int>("min_lidar_points", 3);
     const int stable_frames = declare_parameter<int>("stable_frames", 3);
-    const int target_type = declare_parameter<int>(
-      "target_type", static_cast<int>(TargetInfo::TARGET_SCORE));
     pose_base_confidence_ = declare_parameter<int>("pose_base_confidence", 85);
     fallback_base_confidence_ = declare_parameter<int>("fallback_base_confidence", 60);
+    opponent_base_confidence_ = declare_parameter<int>("opponent_base_confidence", 60);
     pushable_tag_ids_ = declare_parameter<std::vector<std::int64_t>>(
       "pushable_tag_ids", std::vector<std::int64_t>{0, 1, 2});
     excluded_tag_id_ = declare_parameter<std::int64_t>("excluded_tag_id", -1);
+    opponent_config_.enabled = declare_parameter<bool>("opponent_detection_enabled", true);
+    const int opponent_min_points = declare_parameter<int>("opponent_min_lidar_points", 3);
 
-    validate_parameters(min_points, stable_frames, target_type);
+    validate_parameters(min_points, stable_frames, opponent_min_points);
     fusion_config_.min_lidar_points = static_cast<std::uint16_t>(min_points);
+    opponent_config_.min_lidar_points = static_cast<std::uint16_t>(opponent_min_points);
     stable_frames_required_ = static_cast<std::uint32_t>(stable_frames);
-    target_type_ = static_cast<std::uint8_t>(target_type);
     parameter_callback_handle_ = add_on_set_parameters_callback(
       std::bind(&PerceptionDecisionNode::set_parameters, this, std::placeholders::_1));
 
@@ -89,9 +90,11 @@ public:
 
     RCLCPP_INFO(
       get_logger(),
-      "Fusion ready: tags=%s lidar=%s output=%s rate=%.1fHz gate=%.1fdeg target=SCORE",
+      "Fusion ready: tags=%s lidar=%s output=%s rate=%.1fHz gate=%.1fdeg "
+      "opponent_min_points=%u",
       tag_topic_.c_str(), lidar_topic_.c_str(), output_topic_.c_str(), output_rate_hz_,
-      radians_to_degrees(fusion_config_.max_angular_error_rad));
+      radians_to_degrees(fusion_config_.max_angular_error_rad),
+      static_cast<unsigned int>(opponent_config_.min_lidar_points));
     RCLCPP_WARN(
       get_logger(),
       "Uncalibrated tag bearing uses configured camera_horizontal_fov_deg=%.1f; calibrate camera "
@@ -117,7 +120,8 @@ private:
     return radians * 180.0 / kPi;
   }
 
-  void validate_parameters(const int min_points, const int stable_frames, const int target_type)
+  void validate_parameters(
+    const int min_points, const int stable_frames, const int opponent_min_points)
   {
     const double camera_fov = camera_horizontal_fov_rad_;
     const double association_gate = fusion_config_.max_angular_error_rad;
@@ -139,9 +143,11 @@ private:
       fusion_config_.max_distance_m >= fusion_config_.min_distance_m;
     if (!finite_positive_rates || !valid_angles || !valid_distances || min_points < 1 ||
       min_points > std::numeric_limits<std::uint16_t>::max() || stable_frames < 1 ||
-      target_type < TargetInfo::TARGET_OPPONENT || target_type > TargetInfo::TARGET_OBSTACLE ||
       pose_base_confidence_ < 0 || pose_base_confidence_ > 100 ||
       fallback_base_confidence_ < 0 || fallback_base_confidence_ > 100 ||
+      opponent_base_confidence_ < 0 || opponent_base_confidence_ > 100 ||
+      opponent_min_points < 1 ||
+      opponent_min_points > std::numeric_limits<std::uint16_t>::max() ||
       pushable_tag_ids_.empty() || !is_valid_excluded_tag_id(excluded_tag_id_))
     {
       throw std::invalid_argument("Invalid perception_decision parameter");
@@ -182,19 +188,21 @@ private:
     return result;
   }
 
-  bool is_pushable_tag(const std::int32_t id) const
+  bool is_known_score_tag(const std::int32_t id) const
   {
-    return id != excluded_tag_id_ &&
-           std::find(pushable_tag_ids_.begin(), pushable_tag_ids_.end(), id) !=
+    return std::find(pushable_tag_ids_.begin(), pushable_tag_ids_.end(), id) !=
            pushable_tag_ids_.end();
   }
 
-  std::vector<TagObservation> make_tag_observations(const TagArray & message) const
+  std::vector<TagObservation> make_tag_observations(
+    const TagArray & message, const bool include_excluded) const
   {
     std::vector<TagObservation> observations;
     observations.reserve(message.detections.size());
     for (const auto & detection : message.detections) {
-      if (!is_pushable_tag(detection.id)) {
+      if (!is_known_score_tag(detection.id) ||
+        (!include_excluded && detection.id == excluded_tag_id_))
+      {
         continue;
       }
       const double x = detection.pose.position.x;
@@ -232,7 +240,7 @@ private:
     for (const auto & cluster : message.clusters) {
       observations.push_back(
         LidarObservation{
-          cluster.id, cluster.angle, cluster.distance, cluster.point_count});
+          cluster.id, cluster.angle, cluster.distance, cluster.width, cluster.point_count});
     }
     return observations;
   }
@@ -261,6 +269,7 @@ private:
   void reset_tracking()
   {
     match_.reset();
+    last_target_class_.reset();
     last_tag_id_ = TagArray::NO_SELECTION;
     last_lidar_id_ = -1;
     stable_count_ = 0;
@@ -286,17 +295,23 @@ private:
       return;
     }
 
-    const auto candidate = select_nearest_fused_target(
-      make_tag_observations(*tags_), make_lidar_observations(*lidar_), fusion_config_);
+    const auto all_tags = make_tag_observations(*tags_, true);
+    const auto allowed_score_tags = make_tag_observations(*tags_, false);
+    const auto candidate = select_nearest_target(
+      allowed_score_tags, all_tags, make_lidar_observations(*lidar_), fusion_config_,
+      opponent_config_);
     if (!candidate) {
       reset_tracking();
       return;
     }
-    if (candidate->tag_id == last_tag_id_ && candidate->lidar_id == last_lidar_id_) {
+    if (last_target_class_ && candidate->target_class == *last_target_class_ &&
+      candidate->tag_id == last_tag_id_ && candidate->lidar_id == last_lidar_id_)
+    {
       stable_count_ = std::min(stable_count_ + 1U, stable_frames_required_);
     } else {
       stable_count_ = 1U;
     }
+    last_target_class_ = candidate->target_class;
     last_tag_id_ = candidate->tag_id;
     last_lidar_id_ = candidate->lidar_id;
     match_ = candidate;
@@ -315,6 +330,9 @@ private:
 
   std::uint8_t confidence_for(const FusionMatch & match) const
   {
+    if (match.target_class == TargetClass::kOpponent) {
+      return static_cast<std::uint8_t>(opponent_base_confidence_);
+    }
     const int base = match.tag_pose_bearing_valid ?
       pose_base_confidence_ : fallback_base_confidence_;
     const double quality = std::clamp(
@@ -341,7 +359,8 @@ private:
         std::lround(radians_to_degrees(match_->bearing_rad)));
       const std::int32_t distance = static_cast<std::int32_t>(
         std::lround(match_->distance_m * 1000.0));
-      output.target = target_type_;
+      output.target = match_->target_class == TargetClass::kOpponent ?
+        TargetInfo::TARGET_OPPONENT : TargetInfo::TARGET_SCORE;
       output.bearing_deg = static_cast<std::int16_t>(std::clamp(bearing, -180, 180));
       output.distance_mm = static_cast<std::uint16_t>(
         std::clamp(distance, 0, static_cast<std::int32_t>(kUnknownDistanceMm - 1U)));
@@ -356,9 +375,11 @@ private:
       }
       RCLCPP_INFO_THROTTLE(
         get_logger(), *get_clock(), 1000,
-        "SCORE tag=%d cluster=%d bearing=%ddeg distance=%umm confidence=%u stable=%s",
+        "%s tag=%d cluster=%d bearing=%ddeg distance=%umm width=%.3fm confidence=%u stable=%s",
+        output.target == TargetInfo::TARGET_OPPONENT ? "OPPONENT" : "SCORE",
         match_->tag_id, match_->lidar_id, output.bearing_deg,
         static_cast<unsigned int>(output.distance_mm),
+        match_->lidar_width_m,
         static_cast<unsigned int>(output.confidence),
         (output.flags & TargetInfo::FLAG_TARGET_STABLE) != 0U ? "true" : "false");
     } else {
@@ -378,12 +399,13 @@ private:
   double camera_yaw_offset_rad_{0.0};
   double camera_horizontal_fov_rad_{0.0};
   FusionConfig fusion_config_;
+  OpponentConfig opponent_config_;
   int pose_base_confidence_{85};
   int fallback_base_confidence_{60};
+  int opponent_base_confidence_{60};
   std::vector<std::int64_t> pushable_tag_ids_;
   std::int64_t excluded_tag_id_{-1};
   std::uint32_t stable_frames_required_{3};
-  std::uint8_t target_type_{TargetInfo::TARGET_SCORE};
 
   TagArray::ConstSharedPtr tags_;
   LidarArray::ConstSharedPtr lidar_;
@@ -392,6 +414,7 @@ private:
   std::int64_t last_processed_tag_stamp_ns_{-1};
   std::int64_t last_processed_lidar_stamp_ns_{-1};
   std::optional<FusionMatch> match_;
+  std::optional<TargetClass> last_target_class_;
   std::int32_t last_tag_id_{TagArray::NO_SELECTION};
   std::int32_t last_lidar_id_{-1};
   std::uint32_t stable_count_{0};

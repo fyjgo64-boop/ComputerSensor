@@ -47,10 +47,14 @@ perception_decision:
     pushable_tag_ids: [0, 1, 2]
     # Runtime control: -1 keeps all targets; 0/1/2 excludes exactly that Tag ID.
     excluded_tag_id: -1
-    # TARGET_SCORE: all configured AprilTags identify pushable scoring boxes.
-    target_type: 2
+    # Radar-only opponent: nominal 300 x 300 mm square. A 2D LiDAR cannot verify weight.
+    # Mounting height may expose only a small profile, so upstream non-wall/non-noise clusters
+    # are accepted without a width gate. Tag-associated clusters are always excluded here.
+    opponent_detection_enabled: true
+    opponent_min_lidar_points: 3
     pose_base_confidence: 85
     fallback_base_confidence: 60
+    opponent_base_confidence: 60
 
 linux_serial_bridge:
   ros__parameters:

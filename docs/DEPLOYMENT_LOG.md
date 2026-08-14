@@ -271,3 +271,23 @@
   TAG/雷达匹配时实测语义为 `TARGET_NONE`，示例帧为
   `A5 5A 10 A9 00 00 00 FF FF 00 00 4F`，没有注入会驱动车辆的模拟目标。此次 STM32 未连接，
   因此只确认 Pi 端 UART 与帧发送正确，不把它记录成 STM32 接收验证。
+
+## 2026-08-14 雷达单独识别对手机器人
+
+- 按实物安装约束取消 300 mm 完整宽度硬门限：现有 `platform_object_detector` 已启用
+  `require_platform_state`，只有确认车辆在台面上才输出聚类；上台后 N10 即使只看到局部轮廓，
+  所有通过墙面、最小尺寸、量程和点数过滤的有效聚类都进入目标全集。其中没有与任何可见
+  TAG 0/1/2 关联的聚类作为 `TARGET_OPPONENT`。二维雷达不能验证目标重量，不把“不超过 4 kg”
+  写成可观测条件。
+- 被现场排除的 TAG 仍参加“这是箱子”的雷达关联；它不会成为 `TARGET_SCORE`，对应聚类也不会
+  被重新归为对手。允许的 TAG 箱和无 TAG 对手统一按雷达距离选择最近者，等距时优先语义明确的
+  TAG 箱。
+- 树莓派容器内 Release 增量构建成功；融合核心 10 个 gtest 全部通过，包级汇总为
+  `35 tests, 0 errors, 0 failures, 4 skipped`，并通过 cpplint、uncrustify、CMake 和 XML 检查。
+- ROS 2 隔离域运行注入 60 mm 宽、3 点、0.60 m 的局部轮廓，实测输出
+  `target=1, bearing=11, distance=600, confidence=60, flags=15, simulated=false`。随后把同一聚类
+  与已排除的 TAG 2 关联，实测恢复为 `target=0, distance=65535, flags=0`，证明箱子防重分类生效。
+- 正式全栈已重新启动：相机、Tag36h11、N10、雷达聚类、融合、12 字节编码、GPIO14/15 串口和
+  RViz 均在运行。现场实际 `/lidar/objects` 为空，因此安全输出 `TARGET_NONE`；实测 `/scan`
+  约 10.58 Hz、相机约 14.36 Hz、Tag 约 8.26 Hz、决策约 50.18 Hz、串口帧约 50.00 Hz，温度
+  56.5°C、`get_throttled=0x0`。STM32 仍未连接，只确认树莓派正确发送，不记录接收成功。

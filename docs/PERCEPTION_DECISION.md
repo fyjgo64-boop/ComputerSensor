@@ -2,8 +2,9 @@
 
 ## 目标与安全边界
 
-`perception_decision_cpp` 是 ROS 2 Kilted/C++17 功能包。它只决定“应推的箱子在哪里”，不直接
-控制电机：AprilTag36h11 ID 0/1/2 确认可推目标，N10 几何聚类给出真实距离，最终生成现有
+`perception_decision_cpp` 是 ROS 2 Kilted/C++17 功能包。它只决定“当前目标在哪里、属于哪一类”，
+不直接控制电机：AprilTag36h11 ID 0/1/2 确认可推箱子，N10 几何聚类给出真实距离并识别没有
+TAG 的对手机器人，最终生成现有
 `TargetInfo` 并经 12 字节串口协议送往 STM32。STM32 仍是唯一运动控制与安全决策端。
 
 ```text
@@ -23,7 +24,12 @@
   正式比赛必须填入实测相机内参、水平视场角和安装偏航角。
 - 对每个 0/1/2 Tag，在 `association_max_angle_deg` 内寻找有效雷达聚类；距离超出范围或点数不足
   的聚类会被拒绝。
-- 有多个匹配时，首先选择雷达距离最小者；再按角度误差、Tag ID 决定确定性顺序。
+- 上游 `platform_object_detector` 要求 `/lidar/platform_state=true`；未确认车辆在台面上时输出空数组。
+  上台后剔除墙体和杂波，剩余每个有效聚类都进入决策；没有与任何 TAG 关联的聚类作为
+  `TARGET_OPPONENT`。受安装高度影响，不设置 300 mm 完整宽度门限，最少要求 3 个点。二维雷达
+  无法验证目标是否不超过 4 kg。
+- 现场排除的 TAG 仍参加“箱子占用”关联，因此不会作为 `TARGET_SCORE`，也不会误分类为对手。
+- `TARGET_SCORE` 与 `TARGET_OPPONENT` 候选统一按雷达距离选最近者；等距时优先语义明确的 TAG 箱。
 
 默认参数：角度门限 12°、距离 0.12–4.5 m、至少 3 个雷达点、Tag/雷达各 250 ms 超时、
 两消息时间差不超过 150 ms、连续 3 对相同目标才设置 stable 位。输出固定 50 Hz、QoS 为
@@ -76,7 +82,7 @@ USE_TARGET_SIMULATOR=1 ./scripts/start_stm32_link.sh
 
 正式栈运行时可通过 `excluded_tag_id` 参数排除一个目标 ID：`-1` 表示不排除，`0`、`1`、`2`
 分别排除对应 TAG。参数通过 ROS 2 参数服务动态更新，不需要重启节点；改变后立即清空旧匹配，
-随后只有未排除的 ID 能进入相机/雷达关联。
+随后只有未排除的 ID 能成为得分目标。被排除 ID 仍用于标记对应雷达聚类是箱子，避免误判成对手。
 
 ```bash
 cd ~/ComputerSensor
