@@ -112,6 +112,17 @@ ros2 topic hz /scan
 ros2 topic echo /serial/rx
 ```
 
+PiOS 主机不直接安装 ROS 2 Kilted。新开树莓派终端后，`ros2` 是
+`scripts/ros2_in_container.sh` 的 shell 函数代理，会进入正在运行的
+`computer-sensor-fusion`；若完整栈未运行，则使用临时 Kilted CLI 容器。因此不要在主机
+`.bashrc` 中 source 不完整的 `~/ros2_kilted/install/setup.bash`。可直接检查：
+
+```bash
+type ros2
+ros2 topic info /scan --verbose
+ros2 topic hz /scan
+```
+
 在树莓派本地桌面同时启动 RViz2 和 OpenCV 4.10 原生 C++ 摄像头窗口：
 
 ```bash
@@ -141,8 +152,9 @@ cd ~/ComputerSensor
 DISPLAY=:0 XAUTHORITY="$HOME/.Xauthority" ./scripts/start_lidar_rviz.sh
 ```
 
-该命令使用专用 `lidar.launch.xml`，不会启动摄像头、AprilTag 或 STM32 串口桥；RViz 固定坐标系为
-`laser_link`，使用 Best Effort QoS 显示 `/scan`。
+若 `computer-sensor-fusion` 已运行，该命令只启动 RViz2，复用现有 `/scan`，不会争用 N10；
+否则才使用专用 `lidar.launch.xml` 启动一套 N10 驱动。RViz 固定坐标系为 `laser_link`，使用
+Best Effort QoS 显示 `/scan`，并映射 Pi 5 DRM 设备以使用图形加速。
 
 N10 已发布 `/scan` 后启动新增雷达感知：
 

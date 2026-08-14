@@ -229,3 +229,17 @@
   `clusters=[]`，因此正式串口实际发送安全 `TARGET_NONE`，未人为注入有效目标驱动车辆。
 - 全链路容器 CPU 单次快照约 39.41%，Pi 温度 49.9°C，`get_throttled=0x0`。验证完成后容器已
   停止删除；清除临时缓存后再次从标准 `install` 启动正式 STM32 链路成功。
+
+## 2026-08-14 ROS 2 终端与 RViz 修复
+
+- 故障复现：`~/.bashrc` 自动 source `~/ros2_kilted/install/setup.bash`；该目录来自
+  `--symlink-install`，其约 4.1 GiB `build` 被清理后留下大量指向 build 的失效 hook。新终端连续
+  输出 `not found`，主机也没有完整 `/opt/ros/kilted`，所以直接执行 `ros2` 不可靠。
+- 已备份原文件为 `~/.bashrc.before-ros2-container-20260814`，删除失效 source，改为调用仓库内
+  `ros2_in_container.sh`；交互终端实测 `type ros2` 为函数，`ros2 topic list` 正常返回 `/scan`。
+- 雷达发布端一直正常：N10 `/scan` 实测约 9.99 Hz、`frame_id=laser_link`。问题不在雷达数据。
+- 旧 `start_lidar_rviz.sh` 会在 `computer-sensor-fusion` 已占用 N10 时再次创建驱动。脚本现先检测
+  完整栈，存在时只启动 RViz，并映射 `/dev/dri/card*` 与 `renderD128`。
+- 修复后 `computer-sensor-rviz` 持续运行，OpenGL 3.1；X11 窗口为 1200×900。ROS 图确认
+  `/scan` 有 1 个发布者、4 个订阅者，其中 `/rviz` 为 Best Effort/KeepLast(5)，与发布者匹配；
+  单帧 Header 正常到达，未出现 RViz Message Filter 或固定坐标系错误。

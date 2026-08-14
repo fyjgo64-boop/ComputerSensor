@@ -34,6 +34,7 @@ ComputerSensor/
 │   ├── preflight.sh                    # OS/架构/设备只读探测
 │   ├── pull_kilted_with_temporary_proxy.sh # 仅本次拉取使用 Docker 代理
 │   ├── run_docker.sh                   # 构建并启动传感器栈
+│   ├── ros2_in_container.sh             # PiOS 终端到 Kilted 容器的 ros2 CLI 代理
 │   ├── start_lidar_rviz.sh             # 启动 N10 驱动与 /scan RViz2 画面
 │   ├── start_stm32_link.sh             # 启动正式融合、编码与 ttyAMA0 串口桥
 │   ├── start_sensor_fusion.sh           # 正式相机+N10+融合+STM32 一键启动

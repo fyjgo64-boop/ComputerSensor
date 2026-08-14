@@ -100,6 +100,10 @@
 - 修复雷达聚类 `point_count` 向 `uint16` 转换前未饱和的问题，并更新 Kilted 现代 CMake 目标链接。
 - 谨慎清理 Pi 5 上可重建的旧 colcon build/log、无引用缓存、Firefox 缓存、停止容器、悬空构建
   层和未使用 Jazzy/hello-world 镜像；源码、Git、ROS 2 install、当前 Kilted/OpenCV 镜像均保留。
+- 修复 PiOS 终端加载已失效 symlink-install 后大量 `not found`、`ros2` 无响应的问题：主机不再
+  source 不完整的源码安装，新增容器 Kilted CLI 代理，终端可直接使用 `ros2 topic ...`。
+- 修复完整融合栈运行时 RViz 脚本重复启动第二个 N10 驱动的问题；现在自动复用已有 `/scan`，
+  只启动 RViz，并映射 Pi 5 DRM 设备。实测 RViz 订阅匹配、窗口和实时扫描均恢复。
 
 ### Safety
 
